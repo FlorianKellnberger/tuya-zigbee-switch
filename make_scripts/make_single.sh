@@ -13,13 +13,15 @@
 # Debug flag enables prints. To view them:
 #   connect a serial monitor to the UART TX pin.
 
+# Usage: make_scripts/make_single.sh [DEVICE], e.g. SWITCH_ZEMISMART_2_TS0011
+
 # Suggestion: Copy this script to a gitignored folder
 #   and update it for your device.
 
 set -e                                           # Exit on error.
 cd "$(dirname "$(dirname "$(realpath "$0")")")"  # Go to project root.
 
-DEVICE=SWITCH_ZEMISMART_2_TS0012  # Change this to your device
+DEVICE=${1:-SWITCH_ZEMISMART_2_TS0012}  # Device from the 1st argument, default TS0012
 
 # Check if device exists in database
 if ! yq -e ".${DEVICE}" device_db.yaml >/dev/null 2>&1; then
