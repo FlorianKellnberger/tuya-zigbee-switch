@@ -43,8 +43,16 @@ VERSION_STR := $(shell echo "$(VERSION_FILE_CONTENT)-$(GIT_HASH)" | cut -c1-16)
 # We encode MAJOR.MINOR -> APP_RELEASE (in BCD format)
 # PATCH -> APP_BUILD
 # and STACK_RELEASE fixed to 0x30,
-# STACK_BUILD is depth from main branch, to allow easy updating during feature development
-STACK_BUILD := $(shell git rev-list --count origin/main..HEAD 2>/dev/null || echo "0")
+# STACK_BUILD is depth from main branch, to allow easy updating during feature development.
+# When building on main itself that depth is 0, so every build had the same
+# file version and Z2M never offered an OTA update. In that case count the
+# commits since the VERSION file last changed instead (needs full git history).
+# Capped at 255 because it is a single byte.
+STACK_BUILD_BRANCH := $(shell git rev-list --count origin/main..HEAD 2>/dev/null || echo "0")
+VERSION_COMMIT := $(shell git log -1 --format=%H -- VERSION 2>/dev/null)
+STACK_BUILD_MAIN := $(shell git rev-list --count $(VERSION_COMMIT)..HEAD 2>/dev/null || echo "0")
+STACK_BUILD_RAW := $(if $(filter 0,$(STACK_BUILD_BRANCH)),$(STACK_BUILD_MAIN),$(STACK_BUILD_BRANCH))
+STACK_BUILD := $(shell n=$(or $(STACK_BUILD_RAW),0); [ $$n -gt 255 ] && n=255; echo $$n)
 VERSION_PATCH_HEX := $(shell printf "%02d" $(VERSION_PATCH))
 STACK_BUILD_HEX := $(shell printf "%02X" $(STACK_BUILD))
 FILE_VERSION = 0x$(VERSION_MAJOR)$(VERSION_MINOR)$(VERSION_PATCH_HEX)30$(STACK_BUILD_HEX)

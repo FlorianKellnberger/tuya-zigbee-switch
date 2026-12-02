@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# Builds debugging firmware for a single device using the build system.
+# Builds production firmware (DEBUG=0, no UART) for a single device.
+# Also creates the OTA files and updates the Z2M OTA index files, so the
+# device can be updated over the air from this repository.
 # Updates indexes, converters, quirks, extensions and supported devices list.
 
 # Estimated runtime: 5 seconds
@@ -17,7 +19,7 @@
 set -e                                           # Exit on error.
 cd "$(dirname "$(dirname "$(realpath "$0")")")"  # Go to project root.
 
-DEVICE=SWITCH_ZEMISMART_2_TS0011  # Change this to your device
+DEVICE=SWITCH_ZEMISMART_2_TS0012  # Change this to your device
 
 # Check if device exists in database
 if ! yq -e ".${DEVICE}" device_db.yaml >/dev/null 2>&1; then
@@ -32,18 +34,14 @@ fi
 MCU=$(yq -r ".${DEVICE}.mcu" device_db.yaml)
 PLATFORM=$(if [[ "$MCU" == "TLSR8258" ]]; then echo "telink"; else echo "silabs"; fi)
 
-echo "Building debug firmware for device: $DEVICE (MCU: $MCU, Platform: $PLATFORM)"
-
-# Get device info from database
-MCU=$(yq -r ".${DEVICE}.mcu" device_db.yaml)
 TYPE=$(yq -r ".${DEVICE}.device_type" device_db.yaml) # Get the actual type (end_device)
 PLATFORM=$(if [[ "$MCU" == "TLSR8258" ]]; then echo "telink"; else echo "silabs"; fi)
 
-echo "Building debug firmware for device: $DEVICE (MCU: $MCU, Type: $TYPE)"
+echo "Building firmware for device: $DEVICE (MCU: $MCU, Type: $TYPE)"
 
 # Build only the version defined in the database
-echo "=== Building $TYPE version with debug ==="
-BOARD=$DEVICE DEVICE_TYPE=$TYPE DEBUG=0 make board/build-firmware
+echo "=== Building $TYPE version (production, OTA files and index) ==="
+BOARD=$DEVICE DEVICE_TYPE=$TYPE DEBUG=0 make board/build
 
 # Updated check to look in the correct directory
 if [[ "$TYPE" == "end_device" ]]; then
