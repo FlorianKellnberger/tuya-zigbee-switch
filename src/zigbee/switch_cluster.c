@@ -10,7 +10,7 @@
 #include "hal/tasks.h"
 #include "relay_cluster.h"
 #include "zigbee_commands.h"
-#include "hal/hal.h"
+#include "hal/timer.h"
 
 const uint8_t  multistate_out_of_service = 0;
 const uint8_t  multistate_flags          = 0;
@@ -53,7 +53,7 @@ static void sync_switch_indicator_led(zigbee_switch_cluster *cluster) {
 }
 
 void update_switch_clusters() {
-    uint32_t now = halCommonGetInt32uMillisecondTick();
+    uint32_t now = hal_millis();
     for (int i = 0; i < switch_clusters_cnt; i++) {
         zigbee_switch_cluster *cluster = &switch_clusters[i];
         sync_switch_indicator_led(cluster);
@@ -414,7 +414,7 @@ void switch_cluster_on_button_press(zigbee_switch_cluster *cluster) {
     //                                    ZCL_CLUSTER_MULTISTATE_INPUT_BASIC,
     //                                    ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE);
     // Instead of hal_zigbee_notify_attribute_changed, we mark it:
-    cluster->last_event_time = halCommonGetInt32uMillisecondTick();
+    cluster->last_event_time = hal_millis();
     cluster->report_pending = true;
 }
 
