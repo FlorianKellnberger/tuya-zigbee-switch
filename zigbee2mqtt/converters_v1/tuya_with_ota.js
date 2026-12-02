@@ -29,6 +29,7 @@ const ota = require("zigbee-herdsman-converters/lib/ota");
 
 const tuyaModels = [
     "FZB-1",
+    "IH-K663",
     "QS-Zigbee-SEC01-U",
     "QS-Zigbee-SEC02-U",
     "TLSR82xx_2btn_remote",
@@ -44,6 +45,7 @@ const tuyaModels = [
     "TS0003_switch_3_gang",
     "TS0003_switch_3_gang_with_backlight",
     "TS0003_switch_module_2",
+    "TS0003_switch_module_3",
     "TS0004",
     "TS0004_switch_module",
     "TS0004_switch_module_2",
@@ -54,8 +56,13 @@ const tuyaModels = [
     "TS0013",
     "TS0013_switch_module",
     "TS0014",
+    "TS0041",
+    "TS0042",
+    "TS0043",
     "TS0044",
+    "TS0046",
     "TS004F",
+    "TS011F_din_smart_relay",
     "TS011F_plug_1",
     "TS011F_plug_2",
     "TS0601_switch_1_gang",
@@ -82,9 +89,11 @@ for (let definition of tuyaDefinitions) {
 }
 
 const moesModels = [
+    "ERS-10TZBVB-AA",
     "SR-ZS",
     "ZG-101ZL",
     "ZS-EUB_1gang",
+    "ZT-B-EU1",
     "ZT-B-EU2",
     "ZT-B-EU3",
 ];
@@ -131,6 +140,8 @@ for (let definition of girierDefinitions) {
 }
 
 const lonsonhoModels = [
+    "QS-Zigbee-C03",
+    "TS0001",
     "TS130F_dual",
 ];
 
