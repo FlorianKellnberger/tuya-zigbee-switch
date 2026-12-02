@@ -12,5 +12,19 @@
       "_TZ3000_rbl8c85w",
       "rbl8c85w"
     ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.4-9c150f8e-forced.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 179294,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/fix/rejoin-power-ota/bin/end_device/SWITCH_ZEMISMART_2_TS0011_END_DEVICE/tlc_switch-1.1.4-9c150f8e-forced.zigbee",
+    "imageType": 45589,
+    "manufacturerCode": 4169,
+    "sha512": "d2cb22c673edc6d44e7178e091ce09845691bf28f7173d61adba2d1a394641bc11c44ebd24c78b665ce65a68a17b01cf5045e743242f22cf3a265a6d4131e1ec",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_ilauzyjm",
+      "ilauzyjm"
+    ]
   }
 ]
