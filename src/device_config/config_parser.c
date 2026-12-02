@@ -81,12 +81,10 @@ void on_reset_clicked(void *_) {
     hal_factory_reset();
 }
 
-void on_multi_press_reset(void *_, uint8_t press_count) {
-    if (g_multi_press_reset_count != 0 &&
-        press_count >= g_multi_press_reset_count) {
-        hal_factory_reset();
-    }
-}
+// Factory reset is only triggered by holding any button for 10 seconds
+// (see LONG_PRESS_RESET_TIME in button.c). Multi-press and the short
+// on-board button long press are disabled, so kids playing with the switch
+// cannot reset it by accident.
 
 void parse_config() {
     device_config_read_from_nv();
@@ -138,7 +136,6 @@ void parse_config() {
             buttons[buttons_cnt].long_press_duration_ms  = 2000;
             buttons[buttons_cnt].multi_press_duration_ms = 800;
             buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
-            buttons[buttons_cnt].on_long_press           = on_reset_clicked;
             buttons_cnt++;
         } else if (entry[0] == 'L') {
             hal_gpio_pin_t pin = hal_gpio_parse_pin(entry + 1);
@@ -193,7 +190,6 @@ void parse_config() {
             buttons[buttons_cnt].long_press_duration_ms  = 800;
             buttons[buttons_cnt].multi_press_duration_ms = 800;
             buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
-            buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
 
             if (entry[3] == 'd')
                 buttons[buttons_cnt].pressed_when_high = 1;
@@ -242,14 +238,12 @@ void parse_config() {
             buttons[buttons_cnt].long_press_duration_ms  = 800;
             buttons[buttons_cnt].multi_press_duration_ms = 800;
             buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
-            buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
             button_t *open_button = &buttons[buttons_cnt++];
 
             buttons[buttons_cnt].pin = close_pin;
             buttons[buttons_cnt].long_press_duration_ms  = 800;
             buttons[buttons_cnt].multi_press_duration_ms = 800;
             buttons[buttons_cnt].debounce_delay_ms       = debounce_ms;
-            buttons[buttons_cnt].on_multi_press          = on_multi_press_reset;
             button_t *close_button = &buttons[buttons_cnt++];
 
             cover_switch_clusters[cover_switch_clusters_cnt].open_button =
