@@ -106,51 +106,64 @@ bool sl_zigbee_af_message_sent_cb(sl_zigbee_outgoing_message_type_t type,
     return false; // Return false so the framework handles any further logic
 }
 
+// After (re)joining, report relay state and indicator mode of one endpoint
+// every SYNC_STEP_MS, so the main loop is never blocked.
+#define SYNC_STEP_MS    100
+static uint8_t sync_next_ep = 0;
+
+static void sync_send_attr(uint8_t ep, uint16_t attr_id, uint8_t type,
+                           uint8_t value) {
+    uint8_t payload[4] = {(uint8_t)(attr_id & 0xFF), (uint8_t)(attr_id >> 8),
+                          type, value};
+
+    (void)sl_zigbee_af_next_sequence();
+    sl_zigbee_af_fill_command_global_server_to_client_report_attributes(
+        ZCL_CLUSTER_ON_OFF, payload, sizeof(payload));
+    sl_zigbee_af_set_command_endpoints(ep, 1);
+    sl_zigbee_af_send_command_unicast(SL_ZIGBEE_OUTGOING_DIRECT, 0x0000);
+}
+
 void sl_zigbee_af_main_tick_cb(void) {
-    if (sync_timer_ms != 0) {
-        uint32_t now = halCommonGetInt32uMillisecondTick();
-        
-        if (now - sync_timer_ms > SYNC_DELAY_MS) {
-            sync_timer_ms = 0; 
-            printf("ZIGBEE: Starting Force Sync sequence...\r\n");
-            
-            for (uint8_t ep = 1; ep < (sizeof(relay_cluster_by_endpoint) / sizeof(relay_cluster_by_endpoint[0])); ep++) {
-                zigbee_relay_cluster *cluster = relay_cluster_by_endpoint[ep];
-                if (cluster == NULL) {
-                    printf("ZIGBEE: Sync Skip EP %d (No Cluster found)\r\n", ep);
-                    continue;
-                }
+    const uint8_t max_ep = sizeof(relay_cluster_by_endpoint) /
+                           sizeof(relay_cluster_by_endpoint[0]);
 
-                // --- 1. RELAY STATE ---
-                (void)sl_zigbee_af_next_sequence();
-                uint8_t r_payload[4] = {
-                    (uint8_t)(ZCL_ATTR_ONOFF & 0xFF), 
-                    (uint8_t)(ZCL_ATTR_ONOFF >> 8), 
-                    ZCL_DATA_TYPE_BOOLEAN, 
-                    cluster->relay->on
-                };
-                sl_zigbee_af_fill_command_global_server_to_client_report_attributes(ZCL_CLUSTER_ON_OFF, r_payload, 4);
-                sl_zigbee_af_set_command_endpoints(ep, 1);
-                sl_zigbee_af_send_command_unicast(SL_ZIGBEE_OUTGOING_DIRECT, 0x0000);
-                printf("ZIGBEE: Sync EP %d Relay: %d\r\n", ep, cluster->relay->on);
+    if (sync_timer_ms == 0) {
+        return;
+    }
+    uint32_t now   = halCommonGetInt32uMillisecondTick();
+    uint32_t delay = (sync_next_ep == 0) ? SYNC_DELAY_MS : SYNC_STEP_MS;
+    if (now - sync_timer_ms <= delay) {
+        return;
+    }
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK) {
+        sync_timer_ms = 0;
+        sync_next_ep  = 0;
+        return;
+    }
 
-                // --- 2. INDICATOR MODE (This is what Z2M usually displays) ---
-                // We use the variable from the cluster struct directly
-                (void)sl_zigbee_af_next_sequence();
-                uint8_t m_payload[4] = {
-                    (uint8_t)(ZCL_ATTR_ONOFF_INDICATOR_STATE & 0xFF), 
-                    (uint8_t)(ZCL_ATTR_ONOFF_INDICATOR_STATE >> 8), 
-                    ZCL_DATA_TYPE_ENUM8, 
-                    cluster->indicator_led_mode
-                };
-                sl_zigbee_af_fill_command_global_server_to_client_report_attributes(ZCL_CLUSTER_ON_OFF, m_payload, 4);
-                sl_zigbee_af_set_command_endpoints(ep, 1);
-                sl_zigbee_af_send_command_unicast(SL_ZIGBEE_OUTGOING_DIRECT, 0x0000);
-                printf("ZIGBEE: Sync EP %d Mode: %d\r\n", ep, cluster->indicator_led_mode);
+    // Find the next endpoint with a relay
+    uint8_t ep = (sync_next_ep == 0) ? 1 : sync_next_ep;
+    while (ep < max_ep && relay_cluster_by_endpoint[ep] == NULL) {
+        ep++;
+    }
+    if (ep >= max_ep) {
+        sync_timer_ms = 0; // done
+        sync_next_ep  = 0;
+        return;
+    }
 
-                halCommonDelayMilliseconds(100); 
-            }
-        }
+    zigbee_relay_cluster *cluster = relay_cluster_by_endpoint[ep];
+    sync_send_attr(ep, ZCL_ATTR_ONOFF, ZCL_DATA_TYPE_BOOLEAN,
+                   cluster->relay->on);
+    sync_send_attr(ep, ZCL_ATTR_ONOFF_INDICATOR_STATE, ZCL_DATA_TYPE_ENUM8,
+                   cluster->indicator_led_mode);
+    printf("ZIGBEE: Sync EP %d relay %d mode %d\r\n", ep, cluster->relay->on,
+           cluster->indicator_led_mode);
+
+    sync_next_ep  = ep + 1;
+    sync_timer_ms = now;
+    if (sync_timer_ms == 0) {
+        sync_timer_ms = 1; // 0 means "no sync pending"
     }
 }
 
@@ -351,7 +364,11 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status) {
         // 1. Tell Z2M we are alive
         sl_zigbee_send_device_announcement();
         // start delay to sync the states
+        sync_next_ep  = 0;
         sync_timer_ms = halCommonGetInt32uMillisecondTick();
+        if (sync_timer_ms == 0) {
+            sync_timer_ms = 1;
+        }
 
     } 
     else if (status == SL_STATUS_NETWORK_DOWN) {
@@ -365,7 +382,9 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status) {
 }
 
 void hal_zigbee_leave_network() {
-    sl_zigbee_leave_network(SL_ZIGBEE_LEAVE_NWK_WITH_OPTION_REJOIN);
+    // No REJOIN option: after a factory reset the switch must really leave
+    // and be paired again, not silently rejoin the old network.
+    sl_zigbee_leave_network(SL_ZIGBEE_LEAVE_NWK_WITH_NO_OPTION);
 }
 
 void hal_zigbee_start_network_steering() {
@@ -477,7 +496,10 @@ hal_zigbee_send_report_attr(uint8_t endpoint, uint16_t cluster_id,
     // It works by updating the internal ZCL counter before the buffer is filled.
     (void)sl_zigbee_af_next_sequence(); 
 
-    uint8_t buf[11]; 
+    uint8_t buf[2 + 1 + 8]; /* attrId(2) + type(1) + value */
+    if (value_len > 8)
+        return HAL_ZIGBEE_ERR_BAD_ARG;
+
     buf[0] = (uint8_t)(attr_id & 0xFF);
     buf[1] = (uint8_t)(attr_id >> 8);
     buf[2] = zcl_type_id;
