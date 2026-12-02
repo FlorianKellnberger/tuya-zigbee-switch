@@ -10,6 +10,11 @@
 
 # Debug flag enables prints. To view them:
 #   connect a serial monitor to the UART TX pin.
+# UART pins are set in src/silabs/config/sl_iostream_usart_inst_config.h
+#   and the end device .slcp (TX PA5, RX PB1). On the Zemismart TS0012 these
+#   are also the indicator LED (IA5) and switch 2 (SB1u), so in a debug build
+#   that LED and button do not work. Never flash a debug build for normal use:
+#   the UART also keeps the MCU out of deep sleep (more power draw).
 
 # Suggestion: Copy this script to a gitignored folder
 #   and update it for your device.
@@ -32,10 +37,6 @@ fi
 MCU=$(yq -r ".${DEVICE}.mcu" device_db.yaml)
 PLATFORM=$(if [[ "$MCU" == "TLSR8258" ]]; then echo "telink"; else echo "silabs"; fi)
 
-echo "Building debug firmware for device: $DEVICE (MCU: $MCU, Platform: $PLATFORM)"
-
-# Get device info from database
-MCU=$(yq -r ".${DEVICE}.mcu" device_db.yaml)
 TYPE=$(yq -r ".${DEVICE}.device_type" device_db.yaml) # Get the actual type (end_device)
 PLATFORM=$(if [[ "$MCU" == "TLSR8258" ]]; then echo "telink"; else echo "silabs"; fi)
 
