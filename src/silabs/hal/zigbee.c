@@ -302,6 +302,12 @@ sl_zigbee_af_status_t sl_zigbee_af_external_attribute_write_cb(
 
 static bool network_steering_in_progress = false;
 
+#ifdef END_DEVICE
+// Provided by the zigbee_end_device_support component (end-device-move.c)
+bool sl_zigbee_af_start_move_cb(void);
+bool sl_zigbee_af_move_in_progress_cb(void);
+#endif
+
 hal_zigbee_network_status_t hal_zigbee_get_network_status() {
     sl_zigbee_network_status_t ns = sl_zigbee_af_network_state();
 
@@ -309,6 +315,13 @@ hal_zigbee_network_status_t hal_zigbee_get_network_status() {
         return HAL_ZIGBEE_NETWORK_JOINED;
     } else if (ns == SL_ZIGBEE_JOINING_NETWORK || network_steering_in_progress) {
         return HAL_ZIGBEE_NETWORK_JOINING;
+#ifdef END_DEVICE
+    } else if (ns == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT &&
+               (sl_zigbee_is_performing_rejoin() ||
+                sl_zigbee_af_move_in_progress_cb())) {
+        // Lost parent, the SDK is busy rejoining (moving) on its own
+        return HAL_ZIGBEE_NETWORK_JOINING;
+#endif
     } else {
         return HAL_ZIGBEE_NETWORK_NOT_JOINED;
     }
@@ -362,11 +375,37 @@ void hal_zigbee_start_network_steering() {
     bool is_first_attempt = (last_steering_attempt_ms == 0);
     bool is_cooldown_over = (now - last_steering_attempt_ms > 30000);
 
-    if (!network_steering_in_progress && (is_first_attempt || is_cooldown_over)) {
-        printf("ZIGBEE: NWK Steering Start triggered\r\n");
-        last_steering_attempt_ms = now;
-        network_steering_in_progress = true;
-        sl_zigbee_af_network_steering_start();
+    if (network_steering_in_progress || !(is_first_attempt || is_cooldown_over)) {
+        return;
+    }
+    last_steering_attempt_ms = now;
+
+#ifdef END_DEVICE
+    // Still commissioned but lost the parent (e.g. coordinator was offline).
+    // Network steering would only broadcast a permit-join here and never
+    // complete, so restart the SDK's rejoin (move) logic instead.
+    if (sl_zigbee_af_network_state() == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+        if (!sl_zigbee_is_performing_rejoin() &&
+            !sl_zigbee_af_move_in_progress_cb()) {
+            printf("ZIGBEE: No parent, restarting rejoin\r\n");
+            sl_zigbee_af_start_move_cb();
+        }
+        return;
+    }
+#endif
+
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_NO_NETWORK) {
+        return;
+    }
+
+    printf("ZIGBEE: NWK Steering Start triggered\r\n");
+    sl_status_t st = sl_zigbee_af_network_steering_start();
+    // Only wait for the complete callback if steering really started,
+    // otherwise the flag would stay set forever and block all retries.
+    network_steering_in_progress = (st == SL_STATUS_OK);
+    if (st != SL_STATUS_OK) {
+        printf("ZIGBEE: NWK Steering Start failed: 0x%02lX\r\n",
+               (unsigned long)st);
     }
 }
 
