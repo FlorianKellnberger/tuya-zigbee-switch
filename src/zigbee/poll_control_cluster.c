@@ -20,7 +20,13 @@
 
 // Non-battery device defaults
 #define NON_BATTERY_CHECK_IN_INTERVAL      (3600 * 4) // 1 hour in quarter-seconds
-#define NON_BATTERY_LONG_POLL_INTERVAL     1          // 250ms (same as short)
+// Long poll is used whenever there is no recent ZCL activity. Polling every
+// 250ms keeps the radio busy and costs a lot of power on no-neutral switches,
+// so poll once per second. ZCL activity still switches to the short poll.
+// Override at build time with -DNON_BATTERY_LONG_POLL_INTERVAL=<quarter-s>.
+#ifndef NON_BATTERY_LONG_POLL_INTERVAL
+#define NON_BATTERY_LONG_POLL_INTERVAL     4          // 1s
+#endif
 #define NON_BATTERY_SHORT_POLL_INTERVAL    1          // 250ms
 #define NON_BATTERY_FAST_POLL_TIMEOUT      (10 * 4)   // 10 seconds
 

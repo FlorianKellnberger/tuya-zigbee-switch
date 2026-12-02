@@ -10,7 +10,7 @@
 #include "hal/tasks.h"
 #include "relay_cluster.h"
 #include "zigbee_commands.h"
-#include "hal/hal.h"
+#include "hal/timer.h"
 
 const uint8_t  multistate_out_of_service = 0;
 const uint8_t  multistate_flags          = 0;
@@ -52,32 +52,42 @@ static void sync_switch_indicator_led(zigbee_switch_cluster *cluster) {
     led_off(cluster->indicator_led);
 }
 
+#define PRESS_REPORT_DELAY_MS    20
+
+// Send a deferred press report now (if any). Must be called before the
+// multistate state changes again, so a short press is never lost.
+static void switch_cluster_flush_press_report(zigbee_switch_cluster *cluster) {
+    if (!cluster->report_pending) {
+        return;
+    }
+    cluster->report_pending = false;
+    hal_tasks_unschedule(&cluster->press_report_task);
+
+    if (cluster->binding_on_pending) {
+        cluster->binding_on_pending = false;
+        switch_cluster_binding_action_on(cluster);
+    }
+    hal_zigbee_notify_attribute_changed(cluster->endpoint,
+                                        ZCL_CLUSTER_MULTISTATE_INPUT_BASIC,
+                                        ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE);
+}
+
+static void switch_cluster_press_report_handler(void *arg) {
+    switch_cluster_flush_press_report((zigbee_switch_cluster *)arg);
+}
+
+static void switch_cluster_schedule_press_report(
+    zigbee_switch_cluster *cluster) {
+    cluster->report_pending = true;
+    hal_tasks_unschedule(&cluster->press_report_task);
+    hal_tasks_schedule(&cluster->press_report_task, PRESS_REPORT_DELAY_MS);
+}
+
 void update_switch_clusters() {
-    uint32_t now = halCommonGetInt32uMillisecondTick();
     for (int i = 0; i < switch_clusters_cnt; i++) {
         zigbee_switch_cluster *cluster = &switch_clusters[i];
         sync_switch_indicator_led(cluster);
-        // Check for pending Zigbee reports
-        if (cluster->report_pending) {
-            // wait 20ms before sending on zigbee
-            if (now - cluster->last_event_time >= 20) {
-                // Now it's safe to send
-                hal_zigbee_notify_attribute_changed(
-                    cluster->endpoint, 
-                    ZCL_CLUSTER_MULTISTATE_INPUT_BASIC,
-                    ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE
-                );
-
-                // perform the binding action (sending to other lights)
-                if (cluster->multistate_state == MULTISTATE_POSITION_ON) {
-                    switch_cluster_binding_action_on(cluster);
-                } else if (cluster->multistate_state == MULTISTATE_POSITION_OFF) {
-                    switch_cluster_binding_action_off(cluster);
-                }
-
-                cluster->report_pending = false;
-            }
-        }
+        switch_cluster_flush_press_report(cluster);
     }
 }
 
@@ -127,6 +137,12 @@ void switch_cluster_add_to_endpoint(zigbee_switch_cluster *cluster,
     cluster->button->on_long_press =
         (ev_button_callback_t)switch_cluster_on_button_long_press;
     cluster->button->callback_param = cluster;
+
+    cluster->report_pending             = false;
+    cluster->binding_on_pending         = false;
+    cluster->press_report_task.handler  = switch_cluster_press_report_handler;
+    cluster->press_report_task.arg      = cluster;
+    hal_tasks_init(&cluster->press_report_task);
 
     SETUP_ATTR(0, ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_TYPE, ZCL_DATA_TYPE_ENUM8,
                ATTR_READONLY, cluster->mode);
@@ -392,12 +408,11 @@ void switch_cluster_on_button_press(zigbee_switch_cluster *cluster) {
         if (cluster->relay_mode != ZCL_ONOFF_CONFIGURATION_RELAY_MODE_DETACHED) {
             switch_cluster_relay_action_on(cluster);
         }
-        //Execute the binding action only after the safety delay has passed.
-        //switch_cluster_binding_action_on(cluster);
-        cluster->multistate_state = MULTISTATE_POSITION_ON;
-        hal_zigbee_notify_attribute_changed(
-            cluster->endpoint, ZCL_CLUSTER_MULTISTATE_INPUT_BASIC,
-            ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE);
+        // Binding action and report are sent after a short delay
+        switch_cluster_flush_press_report(cluster);
+        cluster->multistate_state   = MULTISTATE_POSITION_ON;
+        cluster->binding_on_pending = true;
+        switch_cluster_schedule_press_report(cluster);
         return;
     }
 
@@ -409,16 +424,15 @@ void switch_cluster_on_button_press(zigbee_switch_cluster *cluster) {
         switch_cluster_binding_action_on(cluster);
     }
 
+    switch_cluster_flush_press_report(cluster);
     cluster->multistate_state = MULTISTATE_PRESS;
-    //hal_zigbee_notify_attribute_changed(cluster->endpoint,
-    //                                    ZCL_CLUSTER_MULTISTATE_INPUT_BASIC,
-    //                                    ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE);
-    // Instead of hal_zigbee_notify_attribute_changed, we mark it:
-    cluster->last_event_time = halCommonGetInt32uMillisecondTick();
-    cluster->report_pending = true;
+    switch_cluster_schedule_press_report(cluster);
 }
 
 void switch_cluster_on_button_release(zigbee_switch_cluster *cluster) {
+    // A very short press: send the pending PRESS report first
+    switch_cluster_flush_press_report(cluster);
+
     if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {
         // Only flash on release for toggles,
         // for momentary flash on press only
@@ -457,6 +471,8 @@ void switch_cluster_on_button_release(zigbee_switch_cluster *cluster) {
 }
 
 void switch_cluster_on_button_long_press(zigbee_switch_cluster *cluster) {
+    switch_cluster_flush_press_report(cluster);
+
     if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {
         // Toggle does not support modes (RISE, SHORT, LONG)
         return;
@@ -481,6 +497,7 @@ void switch_cluster_on_button_long_press(zigbee_switch_cluster *cluster) {
 }
 
 void synchronize_multistate_state(zigbee_switch_cluster *cluster) {
+    switch_cluster_flush_press_report(cluster);
     if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {
         if (cluster->button->pressed) {
             cluster->multistate_state = MULTISTATE_POSITION_ON;

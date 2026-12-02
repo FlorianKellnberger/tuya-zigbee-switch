@@ -7,7 +7,7 @@
 
 Feature-rich custom firmware for Telink/Silabs Zigbee switches, modules, sockets
 
-- Already **130+** [supported_devices.md](./docs/supported_devices.md)
+- Already **160+** [supported_devices.md](./docs/supported_devices.md)
 - Port new devices: [contribute/porting.md](./docs/contribute/porting.md)
 
 ## 🤔 Why?
@@ -34,17 +34,18 @@ Users also consider this _the missing piece of a reliable smart home,_ because i
 - **Power-on behavior** (on, off, previous, toggle)
 - **Wireless flashing and updating** (OTA from original fw, further OTA updates)
 - Multiple **reset options** (configurable multi-press count, on-board button)
+- **Wireless switches** (battery-powered remotes)
+- **Curtain modules**
 
 ### Work in progress
-- Wireless switches (battery-powered remotes)
-- FW-level multi-press (double or triple click)
+- FW-level multi-press (double or triple click) - [progress](https://github.com/romasku/tuya-zigbee-switch/pull/380)
 - Countdown timers (on_with_timed_off)
 - Inching (pulse relay output)
 - Scenes (send and receive)
-- Power monitoring
-- Curatain modules
+- Power monitoring - [progress](https://github.com/romasku/tuya-zigbee-switch/pull/314)
 - Touchlink
 - Integrate converters with Z2M
+- Integrate updates with Z2M
 
 ## 📲 Installation
 

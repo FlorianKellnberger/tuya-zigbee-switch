@@ -7,18 +7,13 @@
 
 void hal_system_reset(void) {
     halReboot();
-    while (1) {
-        ; 
-    }
 }
 
-
+// Leave the network and forget bindings. The stack reports NETWORK_DOWN,
+// after which app_task() starts network steering again (pairing mode).
+// No blocking delay + reboot here: the stack must keep running so the
+// leave message is actually sent.
 void hal_factory_reset(void) {
-    
     hal_zigbee_leave_network();
-    //sl_zigbee_clear_binding_table();
-    
-    sl_sleeptimer_delay_millisecond(500);
-    
-    hal_system_reset(); 
+    sl_zigbee_clear_binding_table();
 }

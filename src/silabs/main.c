@@ -65,8 +65,13 @@ void init_watchdog(void) {
   // Recommended: Use 256k for Zigbee to prevent resets during heavy network scans.
   init.perSel = wdogPeriod_256k; 
   
-  init.enable = true;          
-  init.em2Run = true;           // Watchdog continues in sleep
+  init.enable = true;
+  // Do NOT run in EM2: the main loop (where the dog is fed) only runs when
+  // the MCU wakes up. Sleeping longer than the 8s period (e.g. a long poll
+  // interval >= 8s, battery remotes poll every 2 min) would otherwise reset
+  // the device in a loop. A real hang happens while the CPU is awake (EM0),
+  // which the watchdog still catches.
+  init.em2Run = false;
   init.debugRun = false;        // Standard: stops when debugger pauses CPU
   
   WDOGn_Init(WDOG0, &init);

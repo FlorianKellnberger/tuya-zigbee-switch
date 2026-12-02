@@ -3,7 +3,9 @@
 
 #include "base_components/button.h"
 #include "base_components/led.h"
+#include "hal/tasks.h"
 #include "hal/zigbee.h"
+#include <stdbool.h>
 #include <stdint.h>
 
 typedef struct {
@@ -32,8 +34,11 @@ typedef struct {
     uint8_t              level_move_direction;
     led_t *              indicator_led;
     hal_zigbee_attribute on_off_server_attr_infos[1];
-    uint32_t             last_event_time;
+    // Press report (and toggle-mode binding) is sent ~20ms after the press,
+    // so the relay pulse and the radio TX do not happen at the same time.
+    hal_task_t           press_report_task;
     bool                 report_pending;
+    bool                 binding_on_pending;
 } zigbee_switch_cluster;
 
 void switch_cluster_add_to_endpoint(zigbee_switch_cluster *cluster,

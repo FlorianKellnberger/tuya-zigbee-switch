@@ -82,7 +82,7 @@ The pinout is stored in the **device config string**.
 **Complex example** (2-gang switch with bi-stable relays):  
 ⤷ `osap2dsa;TS0002-ABC;BC3u;LC2i;SB5u;RD2D4;IA0;SB4u;RD3B1;IA1;M;i43533;`
 
-**Cover example** (1-gang cover controller):
+**Cover example** (1-gang cover controller):  
 ⤷ `mfgname;TS130F-CVR;BC5u;LA3;XA2B3u;CC4D2;`
 
 | Ch      | Peripheral    | Function                                                                                                          |
@@ -110,7 +110,8 @@ Additional options:
 | **`i00000`** | Image type                   | • Change OTA image_type (migrate to another build)                                |
 | **`M`**      | Momentary                    | • Defaults buttons to momentary mode (for devices with built-in switches)         |
 | **`BT<pin>`** | Battery mode                | • Enables battery-powered behavior <br> • Adds battery measurement/reporting using the selected ADC pin |
-| **`SLP`**    | Simultaneous Latching Pulses |  • Enable simultaneous pulses for latching relays (they are disallowed by default)|
+| **`LP<N>`**   | Latching pulses duration    | • Set Latching pulse duration in ms for latching relays <br> • Example: `LP50` reduces latching pulse duration to 50ms (default 100ms) |
+| **`PD<N>`**  | Pulse delay                  | • Set delay between latching pulses. <br> • Example: `PD500` increases delay between pulses to 500ms (by default equals to pulse duration) |
 
 ## Build and install
 
