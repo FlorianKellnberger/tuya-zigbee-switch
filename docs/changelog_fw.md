@@ -16,12 +16,14 @@ Please describe what you are working on, under ## Upcoming
   Holding any button for that long triggers a factory reset. 0 (default) disables it.
   Switches in toggle mode are ignored, so a rocker resting in one position never resets the device.
   Together with `multi_press_reset_count = 0` this gives a reset that kids cannot trigger by clicking around.
+- Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
 
 ### Bugs
 
 - **Fixed**
   - Silabs end devices did not rejoin by themselves after the coordinator/parent was offline for more than ~40 s (only a button press brought them back). The rejoin attempt limit was 4, and the following network steering got stuck in the "no parent" state
   - Silabs timing (button long press, poll control, ...) broke after ~36 h uptime, when the 32-bit sleeptimer tick wrapped
+  - Silabs: a device config with more clusters/attributes than the endpoint buffers hold overwrote memory, it is now refused
 
 ## 1.1.3
 
