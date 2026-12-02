@@ -11,7 +11,7 @@
 #include "../../zigbee/relay_cluster.h"
 #include "em_wdog.h"
 
-#define MAX_CLUSTERS    32
+#define MAX_CLUSTERS    48
 #define MAX_ATTRS       128
 
 static uint32_t sync_timer_ms = 0;
