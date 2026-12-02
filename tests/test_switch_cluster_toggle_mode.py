@@ -26,6 +26,9 @@ from tests.zcl_consts import (
     ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE,
 )
 
+# Press reports/bindings are sent 20ms after the press (switch_cluster.c)
+PRESS_REPORT_DELAY_MS = 20
+
 
 @pytest.fixture()
 def toggle_device(device: Device, relay_button_pair: RelayButtonPair) -> Device:
@@ -175,6 +178,7 @@ def test_toggle_mode_toggle_actions_commands(
     )
 
     toggle_device.press_button(relay_button_pair.button_pin)
+    toggle_device.step_time(PRESS_REPORT_DELAY_MS)
 
     toggle_device.wait_for_cmd_send(
         relay_button_pair.switch_endpoint, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_TOGGLE
@@ -203,6 +207,7 @@ def test_toggle_mode_onoff_actions_commands(
     )
 
     toggle_device.press_button(relay_button_pair.button_pin)
+    toggle_device.step_time(PRESS_REPORT_DELAY_MS)
 
     toggle_device.wait_for_cmd_send(
         relay_button_pair.switch_endpoint, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON
@@ -226,6 +231,7 @@ def test_toggle_mode_offon_actions_commands(
     )
 
     toggle_device.press_button(relay_button_pair.button_pin)
+    toggle_device.step_time(PRESS_REPORT_DELAY_MS)
 
     toggle_device.wait_for_cmd_send(
         relay_button_pair.switch_endpoint, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_OFF
@@ -250,6 +256,7 @@ def test_toggle_mode_smart_sync_actions_commands(
 
     toggle_device.zcl_relay_on(relay_button_pair.relay_endpoint)
     toggle_device.press_button(relay_button_pair.button_pin)
+    toggle_device.step_time(PRESS_REPORT_DELAY_MS)
 
     toggle_device.wait_for_cmd_send(
         relay_button_pair.switch_endpoint, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_OFF
@@ -277,6 +284,7 @@ def test_toggle_mode_smart_opposite_actions_commands(
     toggle_device.zcl_relay_on(relay_button_pair.relay_endpoint)
 
     toggle_device.press_button(relay_button_pair.button_pin)
+    toggle_device.step_time(PRESS_REPORT_DELAY_MS)
 
     toggle_device.wait_for_cmd_send(
         relay_button_pair.switch_endpoint, ZCL_CLUSTER_ON_OFF, ZCL_CMD_ONOFF_ON
