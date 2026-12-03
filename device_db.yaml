@@ -6360,6 +6360,33 @@ SWITCH_YC34_TS0011:
   info: Board YC-34-L-K3A. Tested by user (button, LED, latching relay)
   threads: null
   store: null
+SWITCH_YC34_TS0012:
+  human_name: Tuya YC-34 2-gang switch (ZT3L)
+  category: switch
+  power: mains
+  neutral: without
+  output: relay_latching
+  device_type: end_device
+  stock_model_name: TS0012
+  stock_manufacturer_name: _TZ3000_axmpdjjk
+  stock_converter_manufacturer: Tuya
+  stock_converter_model: TS0012
+  override_z2m_device: null
+  tuya_module: ZT3L
+  mcu_family: Telink
+  mcu: TLSR8258
+  config_str: axmpdjjk;TS0012-YC;SD2u;RD4C0;IB1;SC2u;RB4A0;IB5;M;
+  alt_config_str: null
+  old_manufacturer_names: null
+  old_zb_models: null
+  stock_manufacturer_id: 4417
+  stock_image_type: 54179
+  firmware_image_type: 47120
+  build: yes
+  status: in_progress
+  info: Board YC-34-L-K3A. Buttons and LEDs measured, relay pins not confirmed yet
+  threads: null
+  store: null
 SWITCH_ZEMISMART_1_TS0012:
   human_name: Zemismart 2-gang switch 🅰
   category: switch
