@@ -6348,7 +6348,7 @@ SWITCH_YC34_TS0011:
   tuya_module: ZT3L
   mcu_family: Telink
   mcu: TLSR8258
-  config_str: 9bzxjmjp;TS0011-YC;SC3u;RA0B4;IB7;M;
+  config_str: 9bzxjmjp;TS0011-YC;SC3u;RC4D7;IB7;M;
   alt_config_str: null
   old_manufacturer_names: null
   old_zb_models: null
@@ -6357,7 +6357,7 @@ SWITCH_YC34_TS0011:
   firmware_image_type: 47119
   build: yes
   status: in_progress
-  info: Board YC-34-L-K3A. Button and LED measured, relay pins not confirmed yet
+  info: Board YC-34-L-K3A. Tested by user (button, LED, latching relay)
   threads: null
   store: null
 SWITCH_ZEMISMART_1_TS0012:
