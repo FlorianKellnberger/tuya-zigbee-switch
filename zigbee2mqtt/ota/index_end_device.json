@@ -2072,5 +2072,33 @@
       "_TZ3000_ilauzyjm",
       "ilauzyjm"
     ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.5-09bc6fa5.zigbee",
+    "fileVersion": 285552642,
+    "fileSize": 152290,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.5-09bc6fa5.zigbee",
+    "imageType": 47119,
+    "manufacturerCode": 4417,
+    "sha512": "bf5fb1ef5622ec1f22d09e9e7c9aad141d32c2a5d17d9cc924e7e3149346d2ab98b836c194c2445ddf513a48b2538ca187e6ae4f532c593a49d88e28619db4a9",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_9bzxjmjp",
+      "9bzxjmjp"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.5-09bc6fa5-from_tuya.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 152290,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.5-09bc6fa5-from_tuya.zigbee",
+    "imageType": 54179,
+    "manufacturerCode": 4417,
+    "sha512": "1a89fe7d7f80d33229bc15b73a192ccedf76721aa96bc06a08c1fcb8011130769ac84cfd5d779cc67d342579253aaaf41795cf4557f4f287c4716a46b2c405d3",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_9bzxjmjp",
+      "9bzxjmjp"
+    ]
   }
 ]
