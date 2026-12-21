@@ -16,6 +16,9 @@ Please describe what you are working on, under ## Upcoming
   Holding any button for that long triggers a factory reset. 0 (default) disables it.
   Switches in toggle mode are ignored, so a rocker resting in one position never resets the device.
   Together with `multi_press_reset_count = 0` this gives a reset that kids cannot trigger by clicking around.
+- Force rejoin (`rejoin`, Basic cluster attribute 0xff04, write any non-zero value). The device rejoins the
+  network without leaving it and attaches to the parent with the best signal, e.g. after a new router was added.
+  Network, bindings and settings are kept. Shown as a button in the Z2M converter.
 - Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
 
 ### Bugs

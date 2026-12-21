@@ -167,6 +167,17 @@ void hal_zigbee_leave_network(void) {
     notify_about_network_status_change();
 }
 
+void hal_zigbee_rejoin(void) {
+    if (!zb_isDeviceJoinedNwk()) {
+        return;
+    }
+    // Secure rejoin: scan for beacons and attach to the best parent. Network
+    // key, bindings and settings are kept. A failure is handled like a parent
+    // loss (rejoin with backoff in bdb_commissioning_callback).
+    printf("Forced rejoin\r\n");
+    zb_rejoinReqWithBackOff(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
+}
+
 void hal_zigbee_start_network_steering(void) {
     printf("Starting network steering\r\n");
     u8 res = bdb_networkSteerStart();

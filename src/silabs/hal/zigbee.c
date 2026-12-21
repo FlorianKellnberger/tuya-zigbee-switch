@@ -276,6 +276,26 @@ void hal_zigbee_leave_network() {
     sl_zigbee_leave_network(SL_ZIGBEE_LEAVE_NWK_WITH_NO_OPTION);
 }
 
+void hal_zigbee_rejoin() {
+#ifdef END_DEVICE
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK ||
+        sl_zigbee_is_performing_rejoin() ||
+        sl_zigbee_af_move_in_progress_cb()) {
+        return;
+    }
+    // Secure rejoin on the current channel (mask 0): the stack scans for
+    // beacons, picks the best parent and keeps the network key, bindings and
+    // settings. If it fails, the device ends up without a parent and the
+    // usual parent loss handling (move) takes over.
+    sl_status_t st = sl_zigbee_find_and_rejoin_network(
+        true, 0, SL_ZIGBEE_REJOIN_DUE_TO_APP_EVENT_1,
+        SL_ZIGBEE_DEVICE_TYPE_UNCHANGED);
+    if (st != SL_STATUS_OK) {
+        sl_zigbee_af_start_move_cb();
+    }
+#endif
+}
+
 #define STEERING_RETRY_DELAY_MS    10000
 
 void hal_zigbee_start_network_steering() {

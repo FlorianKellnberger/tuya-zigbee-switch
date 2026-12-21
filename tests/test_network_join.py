@@ -1,8 +1,9 @@
 import pytest
 
 from tests.client import StubProc
-from tests.conftest import Device
+from tests.conftest import Device, wait_for
 from tests.zcl_consts import (
+    ZCL_ATTR_BASIC_FORCE_REJOIN,
     ZCL_ATTR_BASIC_HOLD_RESET_TIME,
     ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT,
     ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_LONG_PRESS_DUR,
@@ -254,3 +255,50 @@ def test_announces_after_join() -> None:
         device.set_network(HAL_ZIGBEE_NETWORK_JOINED)
 
         device.wait_for_announce()
+
+
+def _rejoin_requested(device: Device) -> bool:
+    return any(e.kind == "zcl_rejoin" for e in device._events)
+
+
+def test_force_rejoin_keeps_network() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 1)
+
+        # Delayed, so the write response goes out first
+        device.step_time(500)
+        assert not _rejoin_requested(device)
+
+        device.step_time(600)
+        wait_for(lambda: _rejoin_requested(device))
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINED)
+
+        # Acts like a button: always reads back 0
+        assert (
+            device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN)
+            == "0"
+        )
+
+
+def test_force_rejoin_zero_does_nothing() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 0)
+        device.step_time(2000)
+        assert not _rejoin_requested(device)
+
+
+def test_force_rejoin_ignored_when_not_joined() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED)
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 1)
+        device.step_time(2000)
+        assert not _rejoin_requested(device)

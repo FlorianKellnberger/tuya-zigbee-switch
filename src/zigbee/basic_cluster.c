@@ -10,6 +10,7 @@
 #include "device_config/reset.h"
 #include "hal/nvm.h"
 #include "hal/tasks.h"
+#include "hal/zigbee.h"
 #include <stddef.h>
 
 #ifdef HAL_SILABS
@@ -31,6 +32,19 @@ extern network_indicator_t network_indicator;
 void basic_cluster_store_attrs_to_nv();
 void basic_cluster_load_attrs_from_nv();
 
+// Writing any non-zero value makes the device rejoin the network and pick the
+// best parent again, e.g. after a new router was added. It always reads 0.
+static uint8_t    force_rejoin = 0;
+static hal_task_t force_rejoin_task;
+
+// Give the stack time to send the write attribute response first
+#define FORCE_REJOIN_DELAY_MS    1000
+
+static void force_rejoin_handler(void *arg) {
+    (void)arg;
+    hal_zigbee_rejoin();
+}
+
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
     basic_cluster_store_attrs_to_nv();
     if (attribute_id == ZCL_ATTR_BASIC_DEVICE_CONFIG) {
@@ -49,6 +63,12 @@ void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
         device_params_set_hold_reset_time(g_hold_reset_time_s);
         apply_hold_reset_time();
     }
+    if (attribute_id == ZCL_ATTR_BASIC_FORCE_REJOIN) {
+        if (force_rejoin != 0) {
+            force_rejoin = 0;
+            hal_tasks_schedule(&force_rejoin_task, FORCE_REJOIN_DELAY_MS);
+        }
+    }
 }
 
 void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
@@ -57,6 +77,9 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     if (battery.pin != HAL_INVALID_PIN) {
         powerSource = POWER_SOURCE_BATTERY;
     }
+
+    force_rejoin_task.handler = force_rejoin_handler;
+    hal_tasks_init(&force_rejoin_task);
 
     // Initialize build date buffer
     zb_build_date_init(ZB_BUILD_DATE_YYYYMMDD);
@@ -92,14 +115,16 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_WRITABLE, g_multi_press_reset_count);
     SETUP_ATTR(13, ZCL_ATTR_BASIC_HOLD_RESET_TIME, ZCL_DATA_TYPE_UINT8,
                ATTR_WRITABLE, g_hold_reset_time_s);
+    SETUP_ATTR(14, ZCL_ATTR_BASIC_FORCE_REJOIN, ZCL_DATA_TYPE_UINT8,
+               ATTR_WRITABLE, force_rejoin);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(14, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(15, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 15 : 14;
+        network_indicator.has_dedicated_led ? 16 : 15;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;
