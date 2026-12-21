@@ -480,20 +480,6 @@
   {
     "fileName": "tlc_switch-1.1.3-ec9e92b1-forced.zigbee",
     "fileVersion": 4294967295,
-    "fileSize": 178178,
-    "url": "https://github.com/romasku/tuya-zigbee-switch/raw/c48d237b06bf27cf5450f095ca8bff35b96c1fc8/bin/end_device/REMOTE_MOES_SWITCH_A_TS0041_END_DEVICE/tlc_switch-1.1.3-ec9e92b1-forced.zigbee",
-    "imageType": 45638,
-    "manufacturerCode": 4169,
-    "sha512": "b026e4d8d813e102c577d282b29a39ce17201bf703fd593371c909d0a33b662f9848102038af08ae063038d9803fd380bb57d75a842803e00259f6d7a4b1c1fe",
-    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_axpdxqgu",
-      "axpdxqgu"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.3-ec9e92b1-forced.zigbee",
-    "fileVersion": 4294967295,
     "fileSize": 178158,
     "url": "https://github.com/romasku/tuya-zigbee-switch/raw/c48d237b06bf27cf5450f095ca8bff35b96c1fc8/bin/end_device/REMOTE_MOES_SWITCH_A_TS0042_END_DEVICE/tlc_switch-1.1.3-ec9e92b1-forced.zigbee",
     "imageType": 45635,
@@ -1209,6 +1195,20 @@
     "manufacturerName": [
       "_TZ3000_axmpdjjk",
       "axmpdjjk"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-c00b201e-forced.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 178886,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/REMOTE_MOES_SWITCH_A_TS0041_END_DEVICE/tlc_switch-1.1.6-c00b201e-forced.zigbee",
+    "imageType": 45638,
+    "manufacturerCode": 4169,
+    "sha512": "39d68159cae106dcfaab675c984895750363ec17d572394cf35bb5d4dd1d9c3d596ca18cc2ed5b5977f96529f2f1fb6427a43c05ee4d5af84372ecf6408f4820",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_axpdxqgu",
+      "axpdxqgu"
     ]
   }
 ]
