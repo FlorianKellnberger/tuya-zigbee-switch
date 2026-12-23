@@ -90,6 +90,13 @@ void hal_register_on_network_status_change_callback(
 /** Leave current Zigbee network */
 void hal_zigbee_leave_network(void);
 
+/**
+ * Rejoin the current network without leaving it: scan for the best parent
+ * and attach to it. Network key, bindings and settings are kept.
+ * Does nothing if the device is not joined.
+ */
+void hal_zigbee_rejoin(void);
+
 /** Start searching for and joining Zigbee networks (pairing mode) */
 void hal_zigbee_start_network_steering(void);
 

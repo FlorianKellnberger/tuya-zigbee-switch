@@ -1,10 +1,15 @@
 import pytest
 
 from tests.client import StubProc
-from tests.conftest import Device
+from tests.conftest import Device, wait_for
 from tests.zcl_consts import (
+    ZCL_ATTR_BASIC_FORCE_REJOIN,
+    ZCL_ATTR_BASIC_HOLD_RESET_TIME,
     ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT,
+    ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_LONG_PRESS_DUR,
     ZCL_CLUSTER_BASIC,
+    ZCL_CLUSTER_ON_OFF_SWITCH_CONFIG,
+    ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY,
 )
 
 HAL_ZIGBEE_NETWORK_NOT_JOINED = 0
@@ -147,6 +152,91 @@ def test_multipress_reset_disabled_when_zero() -> None:
             )
 
 
+def test_hold_reset_disabled_by_default() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.zcl_switch_mode_set(1, ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY)
+        assert (
+            device.read_zigbee_attr(
+                1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME
+            )
+            == "0"
+        )
+
+        device.press_button("A0")
+        device.step_time(30000)
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINED)
+
+
+def test_leaves_on_hold_configurable() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.zcl_switch_mode_set(1, ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY)
+        device.write_zigbee_attr(
+            1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME, 10
+        )
+
+        # A shorter hold must not reset
+        device.press_button("A0")
+        device.step_time(9000)
+        device.release_button("A0")
+        device.step_time(100)
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINED)
+
+        device.press_button("A0")
+        device.step_time(10500)
+        assert device.status()["joined"] != str(HAL_ZIGBEE_NETWORK_JOINED)
+
+
+def test_hold_reset_ignored_in_toggle_mode() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        # Switches default to toggle mode: a rocker resting in "on" must not reset
+        device.write_zigbee_attr(
+            1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME, 10
+        )
+
+        device.press_button("A0")
+        device.step_time(30000)
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINED)
+
+
+def test_hold_reset_shorter_than_long_press() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.zcl_switch_mode_set(1, ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_MOMENTARY)
+        device.write_zigbee_attr(
+            1,
+            ZCL_CLUSTER_ON_OFF_SWITCH_CONFIG,
+            ZCL_ATTR_ONOFF_CONFIGURATION_SWITCH_LONG_PRESS_DUR,
+            5000,
+        )
+        device.write_zigbee_attr(
+            1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME, 1
+        )
+
+        device.press_button("A0")
+        device.step_time(1500)
+        assert device.status()["joined"] != str(HAL_ZIGBEE_NETWORK_JOINED)
+
+
+def test_hold_reset_time_preserved_via_nvm() -> None:
+    with StubProc(device_config="A;B;SA0u;RB0;") as proc:
+        device = Device(proc)
+        device.write_zigbee_attr(
+            1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME, 10
+        )
+
+    with StubProc(device_config="A;B;SA0u;RB0;") as proc:
+        device = Device(proc)
+        assert (
+            device.read_zigbee_attr(
+                1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_HOLD_RESET_TIME
+            )
+            == "10"
+        )
+
+
 def test_leaves_on_onboard_button_long_press() -> None:
     with StubProc(device_config="A;B;BA0u;") as proc:
         device = Device(proc)
@@ -165,3 +255,50 @@ def test_announces_after_join() -> None:
         device.set_network(HAL_ZIGBEE_NETWORK_JOINED)
 
         device.wait_for_announce()
+
+
+def _rejoin_requested(device: Device) -> bool:
+    return any(e.kind == "zcl_rejoin" for e in device._events)
+
+
+def test_force_rejoin_keeps_network() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 1)
+
+        # Delayed, so the write response goes out first
+        device.step_time(500)
+        assert not _rejoin_requested(device)
+
+        device.step_time(600)
+        wait_for(lambda: _rejoin_requested(device))
+        assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINED)
+
+        # Acts like a button: always reads back 0
+        assert (
+            device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN)
+            == "0"
+        )
+
+
+def test_force_rejoin_zero_does_nothing() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 0)
+        device.step_time(2000)
+        assert not _rejoin_requested(device)
+
+
+def test_force_rejoin_ignored_when_not_joined() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED)
+        device.clear_events()
+        device.write_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_FORCE_REJOIN, 1)
+        device.step_time(2000)
+        assert not _rejoin_requested(device)

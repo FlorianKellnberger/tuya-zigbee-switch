@@ -116,6 +116,15 @@ void hal_zigbee_leave_network(void) {
     }
 }
 
+void hal_zigbee_rejoin(void) {
+    if (network_status != HAL_ZIGBEE_NETWORK_JOINED) {
+        io_log("ZIGBEE", "Cannot rejoin - not joined");
+        return;
+    }
+    io_evt("zcl_rejoin");
+    io_log("ZIGBEE", "Rejoining network (searching best parent)");
+}
+
 void hal_zigbee_start_network_steering() {
     io_log("ZIGBEE", "Starting network steering (joining)");
     io_evt("zcl_start_network_steering");

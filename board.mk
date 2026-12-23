@@ -43,8 +43,14 @@ VERSION_STR := $(shell echo "$(VERSION_FILE_CONTENT)-$(GIT_HASH)" | cut -c1-16)
 # We encode MAJOR.MINOR -> APP_RELEASE (in BCD format)
 # PATCH -> APP_BUILD
 # and STACK_RELEASE fixed to 0x30,
-# STACK_BUILD is depth from main branch, to allow easy updating during feature development
-STACK_BUILD := $(shell git rev-list --count origin/main..HEAD 2>/dev/null || echo "0")
+# STACK_BUILD counts the commits since the VERSION file last changed, so
+# every new commit gets a higher OTA file version, on main and on branches
+# alike (the old "depth from origin/main" was 0 on main, so Z2M never saw an
+# update, and dropped again after merging a branch). Needs full git history.
+# Capped at 255 because it is a single byte: bump VERSION before that.
+VERSION_COMMIT := $(shell git log -1 --format=%H -- VERSION 2>/dev/null)
+STACK_BUILD_RAW := $(shell git rev-list --count $(VERSION_COMMIT)..HEAD 2>/dev/null || echo "0")
+STACK_BUILD := $(shell n=$(or $(STACK_BUILD_RAW),0); [ $$n -gt 255 ] && n=255; echo $$n)
 VERSION_PATCH_HEX := $(shell printf "%02d" $(VERSION_PATCH))
 STACK_BUILD_HEX := $(shell printf "%02X" $(STACK_BUILD))
 FILE_VERSION = 0x$(VERSION_MAJOR)$(VERSION_MINOR)$(VERSION_PATCH_HEX)30$(STACK_BUILD_HEX)
