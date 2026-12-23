@@ -610,14 +610,14 @@ CONFIGS = [
     "u6ocpapf;TS0001-CUS;LB1;SC3u;RD2;M;",
     "gbdxbmwz;TS0004-CUS;LB1;SC3u;RD2;SD7u;RB5;SC2u;RB4;SB7u;RC0;M;",
     "nrdwow8a;TS0003-TB;LC4i;SD3u;RC2;SD7u;RC3;SD4u;RD2;M;",
-    "9bzxjmjp;TS0011-YC;SC3u;RC4D7;IB7;M;",
-    "axmpdjjk;TS0012-YC;SD2u;RC4D7;IB1;SC2u;RB4A0;IB5;M;",
+    "9bzxjmjp;TS0011-YC;SC3u;RC4D7;IB7;LP20;M;",
+    "axmpdjjk;TS0012-YC;SD2u;RC4D7;IB1;SC2u;RB4A0;IB5;LP20;M;",
     "zmlunnhy;Zemi-2-gang;SC3u;RC2D4;IB7;SD2u;RB5C4;ID7;LP10;M;",
     "zmlunnhy;Zemi-2-gang-ED;SC3u;RC2D4;IB7;SD2u;RB5C4;ID7;LP10;M;",
     "Zemi-2-gang;Zemi-2-gang;SC3u;RC2D4;IB7;SD2u;RB5C4;ID7;LP10;M;",
     "Zemi-2-gang;Zemi-2-gang-ED;SC3u;RC2D4;IB7;SD2u;RB5C4;ID7;LP10;M;",
-    "ilauzyjm;TS0011-ZS;SB0u;RD1A4;IA6;M;",
-    "rbl8c85w;TS0012-ZS;SA0u;RD1A4;IC1;SB1u;RC0C2;IA5;M;",
+    "ilauzyjm;TS0011-ZS;SB0u;RD1A4;IA6;LP20;M;",
+    "rbl8c85w;TS0012-ZS;SA0u;RD1A4;IC1;SB1u;RC0C2;IA5;LP20;M;",
 ]
 
 for config in CONFIGS:
