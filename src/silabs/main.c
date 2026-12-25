@@ -65,7 +65,13 @@ void drop_old_ota_image_if_any() {
     }
 }
 
+// Defined in hal/system.c
+void silabs_save_reset_cause(void);
+
 int main(void) {
+    // Must be first, the SDK init clears the register
+    silabs_save_reset_cause();
+
     // Initialize Silicon Labs device, system, service(s) and protocol stack(s).
     // Note that if the kernel is present, processing task(s) will be created by
     // this call.

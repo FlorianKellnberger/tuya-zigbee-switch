@@ -87,6 +87,16 @@ typedef void (*hal_network_status_change_callback_t)(
 void hal_register_on_network_status_change_callback(
     hal_network_status_change_callback_t callback);
 
+/** Function called when an end device lost the connection to its parent */
+typedef void (*hal_parent_lost_callback_t)(void);
+
+/**
+ * Register callback for parent loss. Called once per loss, not for a rejoin
+ * requested with hal_zigbee_rejoin(). Never called on routers.
+ */
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback);
+
 /** Leave current Zigbee network */
 void hal_zigbee_leave_network(void);
 

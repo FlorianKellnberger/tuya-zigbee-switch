@@ -13,6 +13,12 @@ void hal_system_reset(void) {
     exit(0);
 }
 
+hal_reset_reason_t hal_system_get_reset_reason(void) {
+    const char *reason = getenv("STUB_RESET_REASON");
+
+    return reason ? (hal_reset_reason_t)atoi(reason) : HAL_RESET_REASON_UNKNOWN;
+}
+
 void hal_factory_reset(void) {
     io_log("SYSTEM", "Factory reset requested - performing stub factory reset");
     io_log(

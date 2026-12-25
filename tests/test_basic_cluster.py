@@ -13,7 +13,10 @@ from tests.zcl_consts import (
     ZCL_ATTR_BASIC_MFR_NAME,
     ZCL_ATTR_BASIC_MODEL_ID,
     ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT,
+    ZCL_ATTR_BASIC_PARENT_LOSS_COUNT,
     ZCL_ATTR_BASIC_POWER_SOURCE,
+    ZCL_ATTR_BASIC_REBOOT_COUNT,
+    ZCL_ATTR_BASIC_RESET_REASON,
     ZCL_ATTR_BASIC_STACK_VER,
     ZCL_ATTR_BASIC_STATUS_LED_STATE,
     ZCL_ATTR_BASIC_SW_BUILD_ID,
@@ -183,3 +186,39 @@ def test_device_config_write_schedules_reset(tmp_path):
             device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, ZCL_ATTR_BASIC_MODEL_ID)
             == "D"
         )
+
+
+def _read_basic(device: Device, attr: int) -> str:
+    return device.read_zigbee_attr(1, ZCL_CLUSTER_BASIC, attr)
+
+
+def test_reboot_count_survives_reboot() -> None:
+    for expected in ("1", "2", "3"):
+        with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+            device = Device(proc)
+            assert _read_basic(device, ZCL_ATTR_BASIC_REBOOT_COUNT) == expected
+
+
+def test_reset_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STUB_RESET_REASON", "2")
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        assert _read_basic(Device(proc), ZCL_ATTR_BASIC_RESET_REASON) == "2"
+
+
+def test_parent_loss_count_starts_at_zero_after_reboot() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        assert _read_basic(device, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT) == "0"
+        proc.exec("parent_lost")
+        proc.exec("parent_lost")
+        assert _read_basic(device, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT) == "2"
+
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        assert _read_basic(Device(proc), ZCL_ATTR_BASIC_PARENT_LOSS_COUNT) == "0"
+
+
+def test_diagnostics_with_dedicated_status_led() -> None:
+    with StubProc(device_config="A;B;LC1;SA0u;RB1;") as proc:
+        device = Device(proc)
+        assert _read_basic(device, ZCL_ATTR_BASIC_REBOOT_COUNT) == "1"
+        assert _read_basic(device, ZCL_ATTR_BASIC_STATUS_LED_STATE) in ("0", "1")

@@ -46,6 +46,9 @@
 #define ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT    0xff02
 #define ZCL_ATTR_BASIC_HOLD_RESET_TIME            0xff03
 #define ZCL_ATTR_BASIC_FORCE_REJOIN               0xff04
+#define ZCL_ATTR_BASIC_RESET_REASON               0xff05
+#define ZCL_ATTR_BASIC_REBOOT_COUNT               0xff06
+#define ZCL_ATTR_BASIC_PARENT_LOSS_COUNT          0xff07
 
 // Power Configuration cluster
 
