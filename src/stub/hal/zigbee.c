@@ -103,6 +103,19 @@ void hal_register_on_network_status_change_callback(
     network_status_change_callback = callback;
 }
 
+static hal_parent_lost_callback_t parent_lost_callback = NULL;
+
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback) {
+    parent_lost_callback = callback;
+}
+
+void stub_zigbee_parent_lost(void) {
+    if (parent_lost_callback != NULL) {
+        parent_lost_callback();
+    }
+}
+
 void hal_zigbee_leave_network(void) {
     if (network_status == HAL_ZIGBEE_NETWORK_NOT_JOINED) {
         io_log("ZIGBEE", "Cannot leave network - not joined");

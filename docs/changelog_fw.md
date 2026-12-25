@@ -19,6 +19,9 @@ Please describe what you are working on, under ## Upcoming
 - Force rejoin (`rejoin`, Basic cluster attribute 0xff04, write any non-zero value). The device rejoins the
   network without leaving it and attaches to the parent with the best signal, e.g. after a new router was added.
   Network, bindings and settings are kept. Shown as a button in the Z2M converter.
+- Diagnostics, read only on the Basic cluster: reason of the last start (`reset_reason`, 0xff05, Silabs only),
+  number of starts (`reboot_count`, 0xff06) and lost parent connections since the last start (`parent_loss_count`, 0xff07).
+  They tell a power problem (reboots) from a radio problem (parent losses). Only sent when read, never reported.
 - Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
 
 ### Bugs

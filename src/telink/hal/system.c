@@ -11,6 +11,10 @@ void hal_system_reset(void) {
     mcu_reset();
 }
 
+hal_reset_reason_t hal_system_get_reset_reason(void) {
+    return HAL_RESET_REASON_UNKNOWN; // Not implemented for Telink
+}
+
 void hal_factory_reset(void) {
     zb_factoryReset();
 }

@@ -91,8 +91,18 @@ void bdb_init_callback(u8 status, u8 joinedNetwork) {
     notify_about_network_status_change();
 }
 
+static hal_parent_lost_callback_t parent_lost_callback = NULL;
+
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback) {
+    parent_lost_callback = callback;
+}
+
 void bdb_commissioning_callback(u8 status, void *arg) {
     printf("BDB commissioning callback, status: %d\r\n", status);
+    if (status == BDB_COMMISSION_STA_PARENT_LOST && parent_lost_callback != NULL) {
+        parent_lost_callback();
+    }
     switch (status) {
     case BDB_COMMISSION_STA_SUCCESS:
         ota_queryStart(OTA_QUERY_INTERVAL);

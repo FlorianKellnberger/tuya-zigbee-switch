@@ -272,7 +272,16 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status) {
     notify_network_status_change();
 }
 
+static hal_parent_lost_callback_t parent_lost_callback = NULL;
+
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback) {
+    parent_lost_callback = callback;
+}
+
 #ifdef END_DEVICE
+static bool parent_lost = false;
+
 // Short poll interval while messages are pending, same as in main.c
 #define SHORT_POLL_INTERVAL_MS           100
 // Interval between polls while the parent does not answer
@@ -287,7 +296,20 @@ void sl_zigbee_af_end_device_support_poll_completed_cb(sl_status_t status) {
         sl_zigbee_af_set_short_poll_interval_ms_cb(MISSED_POLL_RETRY_INTERVAL_MS);
     } else if (status == SL_STATUS_OK || status == SL_STATUS_MAC_NO_DATA) {
         sl_zigbee_af_set_short_poll_interval_ms_cb(SHORT_POLL_INTERVAL_MS);
+        parent_lost = false; // The parent answered
     }
+}
+
+// Called by the SDK before it starts looking for a new parent. It can repeat
+// until a parent answers again, so only the first call counts as a loss.
+bool sl_zigbee_af_end_device_support_lost_parent_connectivity_cb(void) {
+    if (!parent_lost) {
+        parent_lost = true;
+        if (parent_lost_callback != NULL) {
+            parent_lost_callback();
+        }
+    }
+    return false; // Let the SDK rejoin
 }
 #endif
 

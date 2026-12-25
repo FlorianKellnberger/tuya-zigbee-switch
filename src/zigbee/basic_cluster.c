@@ -9,6 +9,7 @@
 #include "device_config/nvm_items.h"
 #include "device_config/reset.h"
 #include "hal/nvm.h"
+#include "hal/system.h"
 #include "hal/tasks.h"
 #include "hal/zigbee.h"
 #include <stddef.h>
@@ -43,6 +44,35 @@ static hal_task_t force_rejoin_task;
 static void force_rejoin_handler(void *arg) {
     (void)arg;
     hal_zigbee_rejoin();
+}
+
+// Diagnostics, read only. They are never reported, so they cost no radio
+// traffic. The reboot counter is written to flash once per start, the parent
+// loss counter lives in RAM only and starts at 0 after every reboot.
+static uint8_t  reset_reason      = HAL_RESET_REASON_UNKNOWN;
+static uint16_t reboot_count      = 0;
+static uint16_t parent_loss_count = 0;
+
+static void on_parent_lost(void) {
+    if (parent_loss_count < UINT16_MAX) {
+        parent_loss_count++;
+    }
+}
+
+static void init_diagnostics(void) {
+    reset_reason = hal_system_get_reset_reason();
+
+    if (hal_nvm_read(NV_ITEM_REBOOT_COUNT, sizeof(reboot_count),
+                     (uint8_t *)&reboot_count) != HAL_NVM_SUCCESS) {
+        reboot_count = 0;
+    }
+    if (reboot_count < UINT16_MAX) {
+        reboot_count++;
+        hal_nvm_write(NV_ITEM_REBOOT_COUNT, sizeof(reboot_count),
+                      (uint8_t *)&reboot_count);
+    }
+
+    hal_zigbee_register_on_parent_lost_callback(on_parent_lost);
 }
 
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
@@ -81,6 +111,8 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     force_rejoin_task.handler = force_rejoin_handler;
     hal_tasks_init(&force_rejoin_task);
 
+    init_diagnostics();
+
     // Initialize build date buffer
     zb_build_date_init(ZB_BUILD_DATE_YYYYMMDD);
 
@@ -117,14 +149,20 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_WRITABLE, g_hold_reset_time_s);
     SETUP_ATTR(14, ZCL_ATTR_BASIC_FORCE_REJOIN, ZCL_DATA_TYPE_UINT8,
                ATTR_WRITABLE, force_rejoin);
+    SETUP_ATTR(15, ZCL_ATTR_BASIC_RESET_REASON, ZCL_DATA_TYPE_ENUM8,
+               ATTR_READONLY, reset_reason);
+    SETUP_ATTR(16, ZCL_ATTR_BASIC_REBOOT_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, reboot_count);
+    SETUP_ATTR(17, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, parent_loss_count);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(15, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(18, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 16 : 15;
+        network_indicator.has_dedicated_led ? 19 : 18;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;

@@ -216,6 +216,37 @@ const romasku = {
             },
         }],
     }),
+    resetReason: (name, endpointName) =>
+        enumLookup({
+            name,
+            endpointName,
+            access: "STATE_GET",
+            lookup: { unknown: 0, power_on: 1, brownout: 2, watchdog: 3, software: 4, pin: 5, crash: 6 },
+            cluster: "genBasic",
+            attribute: { ID: 0xff05, type: 0x30 }, // Enum8
+            description: "Why the device last started: 'power_on' = supply was gone, 'brownout' = supply voltage dipped, 'software' = update or config change. Always 'unknown' on Telink devices.",
+            entityCategory: "diagnostic",
+        }),
+    rebootCount: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            access: "STATE_GET",
+            cluster: "genBasic",
+            attribute: { ID: 0xff06, type: 0x21 }, // uint16
+            description: "Number of starts since this counter was introduced or since the last factory reset",
+            entityCategory: "diagnostic",
+        }),
+    parentLossCount: (name, endpointName) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            access: "STATE_GET",
+            cluster: "genBasic",
+            attribute: { ID: 0xff07, type: 0x21 }, // uint16
+            description: "How often the radio connection to the parent (router) was lost since the last start",
+            entityCategory: "diagnostic",
+        }),
     deviceConfig: (name, endpointName) =>
         text({
             name,
@@ -489,6 +520,9 @@ const definitions = [
             romasku.multiPressResetCount("multi_press_reset_count", "{{first_endpoint}}"),
             romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
             romasku.forceRejoin("find_parent"),
+            romasku.resetReason("reset_reason", "{{first_endpoint}}"),
+            romasku.rebootCount("reboot_count", "{{first_endpoint}}"),
+            romasku.parentLossCount("parent_loss_count", "{{first_endpoint}}"),
             {% if device.has_dedicated_net_led %}
             romasku.networkIndicator("network_led", "{{first_endpoint}}"),
             {% endif%}
