@@ -2128,5 +2128,16 @@
       "_TZ3000_axmpdjjk",
       "axmpdjjk"
     ]
+  },
+  {
+    "fileName": "router-1.1.1.ota",
+    "fileVersion": 16843008,
+    "fileSize": 243982,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/dongle-e-router/router-1.1.1.ota",
+    "imageType": 58625,
+    "manufacturerCode": 4169,
+    "sha512": "392206ad43f1fdcbc181d8cf3bfdbf76d1569197af76579e3230e661a647a3aea5e1474be99426a7a71cf7e30844c774dc77a251f3407e202d89a18e6cdbf75b",
+    "otaHeaderString": "ZBDongle-E router\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "modelId": "DONGLE-E-ROUTER"
   }
 ]
