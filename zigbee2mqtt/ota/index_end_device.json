@@ -2062,20 +2062,6 @@
   {
     "fileName": "tlc_switch-1.1.6-5e8315eb.zigbee",
     "fileVersion": 285618183,
-    "fileSize": 178866,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-5e8315eb.zigbee",
-    "imageType": 45589,
-    "manufacturerCode": 4169,
-    "sha512": "039a1f2abb7814456434f7be3cd42d28fa787df73dcc5d17c017f12b718b96c89759824c9daa21eb7728c0d3bf4fc1e937ef9865b0ed752ff9be85fcad04a243",
-    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_rbl8c85w",
-      "rbl8c85w"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.6-5e8315eb.zigbee",
-    "fileVersion": 285618183,
     "fileSize": 152434,
     "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.6-5e8315eb.zigbee",
     "imageType": 47119,
@@ -2139,5 +2125,19 @@
     "sha512": "faaf1bfbf508d059f0ee8517a1625159d8875cc32d165c758e749a81930937d2d8805c6c4e868e3ab6f969287eedd0d89e4b2c8e1507f20f7e7b58756ae2cf3d",
     "otaHeaderString": "ZBDongle-E router\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "modelId": "DONGLE-E-ROUTER"
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-994b52a2.zigbee",
+    "fileVersion": 285618191,
+    "fileSize": 178894,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-994b52a2.zigbee",
+    "imageType": 45589,
+    "manufacturerCode": 4169,
+    "sha512": "c8a5781fd7f955e6d722adfe1d789971147e302e577ad53720b84a9012be91c551682969ad4e97f4bf507b1688ef1a2e031369e45dc3598affb01257c45a1974",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_rbl8c85w",
+      "rbl8c85w"
+    ]
   }
 ]
