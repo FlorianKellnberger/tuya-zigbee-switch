@@ -9,6 +9,7 @@ const {
 } = require("zigbee-herdsman-converters/lib/modernExtend");
 const {assertString} = require("zigbee-herdsman-converters/lib/utils");
 const reporting = require("zigbee-herdsman-converters/lib/reporting");
+const exposes = require("zigbee-herdsman-converters/lib/exposes");
 const constants = require("zigbee-herdsman-converters/lib/constants");
 const Zcl = require('zigbee-herdsman').Zcl;
 {% if z2m_v1 %}
@@ -197,17 +198,24 @@ const romasku = {
             unit: "s",
             entityCategory: "config",
         }),
-    forceRejoin: (name, endpointName) =>
-        enumLookup({
-            name,
-            endpointName,
-            access: "SET",
-            lookup: { find_new_parent: 1 },
-            cluster: "genBasic",
-            attribute: { ID: 0xff04, type: 0x20 }, // uint8, always reads 0
-            description: "Rejoin the network and attach to the parent (router) with the best signal. Network, bindings and settings are kept.",
-            entityCategory: "config",
-        }),
+    // Button like identify: writes 0xff04 on the Basic cluster (endpoint 1) and
+    // stores no state, so it does not stay selected in the frontend.
+    forceRejoin: (name) => ({
+        isModernExtend: true,
+        exposes: [
+            exposes.presets
+                .enum(name, exposes.access.SET, ["find_new_parent"])
+                .withDescription("Rejoin the network and attach to the parent (router) with the best signal. Network, bindings and settings are kept.")
+                .withCategory("config"),
+        ],
+        toZigbee: [{
+            key: [name],
+            convertSet: async (entity, key, value, meta) => {
+                const endpoint = meta.device.getEndpoint(1);
+                await endpoint.write("genBasic", {0xff04: {value: 1, type: 0x20}}); // uint8
+            },
+        }],
+    }),
     deviceConfig: (name, endpointName) =>
         text({
             name,
@@ -480,7 +488,7 @@ const definitions = [
             romasku.deviceConfig("device_config", "{{first_endpoint}}"),
             romasku.multiPressResetCount("multi_press_reset_count", "{{first_endpoint}}"),
             romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
-            romasku.forceRejoin("rejoin", "{{first_endpoint}}"),
+            romasku.forceRejoin("find_parent"),
             {% if device.has_dedicated_net_led %}
             romasku.networkIndicator("network_led", "{{first_endpoint}}"),
             {% endif%}
