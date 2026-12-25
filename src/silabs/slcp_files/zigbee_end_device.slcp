@@ -136,6 +136,10 @@ configuration:
 - {name: SL_ZIGBEE_BINDING_TABLE_SIZE, value: '32'}
 # Never stop trying to rejoin after losing the parent (255 = forever, SDK default 4)
 - {name: SL_ZIGBEE_AF_REJOIN_ATTEMPTS_MAX, value: '255'}
+# Give up on the parent only after 8 unanswered polls in a row (SDK default 3), like the Tuya stock firmware.
+# With 250 ms between them (see hal/zigbee.c) this bridges radio dropouts of ~2 s instead of ~0.3 s.
+- {name: SL_ZIGBEE_AF_PLUGIN_END_DEVICE_SUPPORT_MAX_MISSED_POLLS, value: '8'}
+- {name: SL_ZIGBEE_AF_PLUGIN_END_DEVICE_SUPPORT_ENABLE_POLL_COMPLETED_CALLBACK, value: '1'}
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_STORAGE_SIMPLE_EEPROM_GECKO_BOOTLOADER_STORAGE_SUPPORT, value: 'USE_FIRST_SLOT'}  
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_CLIENT_AUTO_START, value: '1'}
 - {name: SL_ZIGBEE_AF_PLUGIN_OTA_CLIENT_POLICY_FIRMWARE_VERSION, value: 0}

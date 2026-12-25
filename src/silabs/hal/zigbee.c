@@ -272,6 +272,25 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status) {
     notify_network_status_change();
 }
 
+#ifdef END_DEVICE
+// Short poll interval while messages are pending, same as in main.c
+#define SHORT_POLL_INTERVAL_MS           100
+// Interval between polls while the parent does not answer
+#define MISSED_POLL_RETRY_INTERVAL_MS    250
+
+// Called by the SDK after every data poll, before it picks the next interval.
+// After an unanswered poll the SDK retries at the short poll interval. That
+// burns through the allowed misses within a fraction of a second, so a brief
+// dropout ended in a full rejoin. Slow the retries down to bridge it.
+void sl_zigbee_af_end_device_support_poll_completed_cb(sl_status_t status) {
+    if (status == SL_STATUS_MAC_NO_ACK_RECEIVED) {
+        sl_zigbee_af_set_short_poll_interval_ms_cb(MISSED_POLL_RETRY_INTERVAL_MS);
+    } else if (status == SL_STATUS_OK || status == SL_STATUS_MAC_NO_DATA) {
+        sl_zigbee_af_set_short_poll_interval_ms_cb(SHORT_POLL_INTERVAL_MS);
+    }
+}
+#endif
+
 void hal_zigbee_leave_network() {
     sl_zigbee_leave_network(SL_ZIGBEE_LEAVE_NWK_WITH_NO_OPTION);
 }
