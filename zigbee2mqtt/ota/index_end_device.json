@@ -2130,13 +2130,13 @@
     ]
   },
   {
-    "fileName": "router-1.1.1.ota",
-    "fileVersion": 16843008,
-    "fileSize": 243982,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/dongle-e-router/router-1.1.1.ota",
+    "fileName": "router-1.1.2.ota",
+    "fileVersion": 16843264,
+    "fileSize": 244014,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/dongle-e-router/router-1.1.2.ota",
     "imageType": 58625,
     "manufacturerCode": 4169,
-    "sha512": "392206ad43f1fdcbc181d8cf3bfdbf76d1569197af76579e3230e661a647a3aea5e1474be99426a7a71cf7e30844c774dc77a251f3407e202d89a18e6cdbf75b",
+    "sha512": "faaf1bfbf508d059f0ee8517a1625159d8875cc32d165c758e749a81930937d2d8805c6c4e868e3ab6f969287eedd0d89e4b2c8e1507f20f7e7b58756ae2cf3d",
     "otaHeaderString": "ZBDongle-E router\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "modelId": "DONGLE-E-ROUTER"
   }
