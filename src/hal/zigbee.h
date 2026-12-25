@@ -97,6 +97,15 @@ typedef void (*hal_parent_lost_callback_t)(void);
 void hal_zigbee_register_on_parent_lost_callback(
     hal_parent_lost_callback_t callback);
 
+/** Function called from time to time right after radio activity */
+typedef void (*hal_poll_callback_t)(void);
+
+/**
+ * Register callback that runs right after a data poll, at most every ~2 s.
+ * Only called on Silabs end devices.
+ */
+void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback);
+
 /** Leave current Zigbee network */
 void hal_zigbee_leave_network(void);
 

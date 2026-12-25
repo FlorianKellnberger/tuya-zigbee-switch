@@ -230,7 +230,7 @@ static uint16_t hal_adc_read_single_raw(IADC_PosInput_t pos_input,
     return (uint16_t)result.data;
 }
 
-static uint16_t hal_adc_read_supply_mv(void) {
+uint16_t hal_adc_read_supply_mv(void) {
     uint16_t raw;
 
     // Battery-powered Silabs boards expose the supply rail through the

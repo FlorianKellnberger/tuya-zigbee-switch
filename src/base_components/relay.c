@@ -1,4 +1,5 @@
 #include "relay.h"
+#include "base_components/diagnostics.h"
 #include "hal/gpio.h"
 #include "hal/printf_selector.h"
 #include "hal/tasks.h"
@@ -59,6 +60,9 @@ static void pulse_delay_expired(void *arg) {
 }
 
 static void relay_end_latching_pulse(relay_t *relay) {
+    // The coil is still powered, so this is the highest load
+    diagnostics_sample_supply();
+
     hal_gpio_write(relay->pin, !relay->on_high);
     hal_gpio_write(relay->off_pin, !relay->on_high);
 
@@ -125,6 +129,7 @@ void relay_on(relay_t *relay) {
     if (relay->on_change != NULL) {
         relay->on_change(relay->callback_param, 1);
     }
+    diagnostics_on_relay_change();
 }
 
 void relay_off(relay_t *relay) {
@@ -145,6 +150,7 @@ void relay_off(relay_t *relay) {
     if (relay->on_change != NULL) {
         relay->on_change(relay->callback_param, 0);
     }
+    diagnostics_on_relay_change();
 }
 
 void relay_toggle(relay_t *relay) {

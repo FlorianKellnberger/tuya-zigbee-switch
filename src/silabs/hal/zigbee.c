@@ -279,8 +279,16 @@ void hal_zigbee_register_on_parent_lost_callback(
     parent_lost_callback = callback;
 }
 
+static hal_poll_callback_t poll_callback = NULL;
+
+void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
+    poll_callback = callback;
+}
+
 #ifdef END_DEVICE
 static bool parent_lost = false;
+
+#define POLLS_PER_CALLBACK    8
 
 // Short poll interval while messages are pending, same as in main.c
 #define SHORT_POLL_INTERVAL_MS           100
@@ -297,6 +305,14 @@ void sl_zigbee_af_end_device_support_poll_completed_cb(sl_status_t status) {
     } else if (status == SL_STATUS_OK || status == SL_STATUS_MAC_NO_DATA) {
         sl_zigbee_af_set_short_poll_interval_ms_cb(SHORT_POLL_INTERVAL_MS);
         parent_lost = false; // The parent answered
+    }
+
+    static uint8_t polls = 0;
+    if (++polls >= POLLS_PER_CALLBACK) {
+        polls = 0;
+        if (poll_callback != NULL) {
+            poll_callback();
+        }
     }
 }
 

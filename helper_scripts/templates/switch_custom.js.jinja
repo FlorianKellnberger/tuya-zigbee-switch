@@ -227,24 +227,15 @@ const romasku = {
             description: "Why the device last started: 'power_on' = supply was gone, 'brownout' = supply voltage dipped, 'software' = update or config change. Always 'unknown' on Telink devices.",
             entityCategory: "diagnostic",
         }),
-    rebootCount: (name, endpointName) =>
+    diagnosticNumber: (name, endpointName, id, type, unit, description) =>
         numeric({
             name,
             endpointNames: [endpointName],
             access: "STATE_GET",
             cluster: "genBasic",
-            attribute: { ID: 0xff06, type: 0x21 }, // uint16
-            description: "Number of starts since this counter was introduced or since the last factory reset",
-            entityCategory: "diagnostic",
-        }),
-    parentLossCount: (name, endpointName) =>
-        numeric({
-            name,
-            endpointNames: [endpointName],
-            access: "STATE_GET",
-            cluster: "genBasic",
-            attribute: { ID: 0xff07, type: 0x21 }, // uint16
-            description: "How often the radio connection to the parent (router) was lost since the last start",
+            attribute: { ID: id, type },
+            unit,
+            description,
             entityCategory: "diagnostic",
         }),
     deviceConfig: (name, endpointName) =>
@@ -521,8 +512,19 @@ const definitions = [
             romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
             romasku.forceRejoin("find_parent"),
             romasku.resetReason("reset_reason", "{{first_endpoint}}"),
-            romasku.rebootCount("reboot_count", "{{first_endpoint}}"),
-            romasku.parentLossCount("parent_loss_count", "{{first_endpoint}}"),
+            romasku.diagnosticNumber("reboot_count", "{{first_endpoint}}", 0xff06, 0x21, undefined, "Number of starts since this counter was introduced or since the last factory reset"),
+            romasku.diagnosticNumber("parent_loss_count", "{{first_endpoint}}", 0xff07, 0x21, undefined, "How often the radio connection to the parent (router) was lost since the last start"),
+            romasku.diagnosticNumber("uptime", "{{first_endpoint}}", 0xff0a, 0x23, "min", "Time since the last start"),
+            {% if device.relayNames or device.coverNames %}
+            romasku.diagnosticNumber("reboot_count_relay_on", "{{first_endpoint}}", 0xff08, 0x21, undefined, "Part of reboot_count where a relay was on right before the restart"),
+            romasku.diagnosticNumber("parent_loss_count_relay_on", "{{first_endpoint}}", 0xff09, 0x21, undefined, "Part of parent_loss_count that happened while a relay was on"),
+            romasku.diagnosticNumber("relay_on_time", "{{first_endpoint}}", 0xff0b, 0x23, "min", "Time with at least one relay on since the last start"),
+            {% endif %}
+            {% if not device.has_battery_cluster %}
+            romasku.diagnosticNumber("supply_voltage", "{{first_endpoint}}", 0xff0c, 0x21, "mV", "Last measured supply voltage of the chip, 0 = not measured (Telink)"),
+            romasku.diagnosticNumber("supply_min_relay_off", "{{first_endpoint}}", 0xff0d, 0x21, "mV", "Lowest supply voltage measured with all relays off since the last start, 0 = not measured"),
+            romasku.diagnosticNumber("supply_min_relay_on", "{{first_endpoint}}", 0xff0e, 0x21, "mV", "Lowest supply voltage measured with a relay on since the last start, 0 = not measured"),
+            {% endif %}
             {% if device.has_dedicated_net_led %}
             romasku.networkIndicator("network_led", "{{first_endpoint}}"),
             {% endif%}
