@@ -98,6 +98,10 @@ void hal_zigbee_register_on_parent_lost_callback(
     parent_lost_callback = callback;
 }
 
+void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
+    (void)callback; // Not used, the supply voltage is not measured on Telink
+}
+
 void bdb_commissioning_callback(u8 status, void *arg) {
     printf("BDB commissioning callback, status: %d\r\n", status);
     if (status == BDB_COMMISSION_STA_PARENT_LOST && parent_lost_callback != NULL) {

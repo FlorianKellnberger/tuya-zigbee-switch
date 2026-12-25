@@ -1,0 +1,35 @@
+#ifndef _DIAGNOSTICS_H_
+#define _DIAGNOSTICS_H_
+
+#include <stdint.h>
+
+/**
+ * Values that tell a power problem from a radio problem. All of them are read
+ * only and never reported, so they cost no radio traffic.
+ * "Relay on" always means: at least one relay of the device is on.
+ */
+typedef struct {
+    uint8_t  reset_reason;               // hal_reset_reason_t
+    uint16_t reboot_count;               // Kept over restarts
+    uint16_t reboot_count_relay_on;      // Kept over restarts
+    uint16_t parent_loss_count;          // Since the last start
+    uint16_t parent_loss_count_relay_on; // Since the last start
+    uint32_t uptime_min;                 // Minutes since the last start
+    uint32_t relay_on_min;               // Minutes with a relay on since then
+    uint16_t supply_mv;                  // Last measurement, 0 = not measured
+    uint16_t supply_min_relay_off_mv;    // Since the last start, 0 = not measured
+    uint16_t supply_min_relay_on_mv;     // Since the last start, 0 = not measured
+} diagnostics_t;
+
+extern diagnostics_t diagnostics;
+
+/** Must run before the relays get their startup state */
+void diagnostics_init(void);
+
+/** Call after a relay was switched */
+void diagnostics_on_relay_change(void);
+
+/** Measure the supply voltage. Does nothing if the platform can't do it. */
+void diagnostics_sample_supply(void);
+
+#endif

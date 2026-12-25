@@ -49,6 +49,13 @@
 #define ZCL_ATTR_BASIC_RESET_REASON               0xff05
 #define ZCL_ATTR_BASIC_REBOOT_COUNT               0xff06
 #define ZCL_ATTR_BASIC_PARENT_LOSS_COUNT          0xff07
+#define ZCL_ATTR_BASIC_REBOOT_COUNT_RELAY_ON      0xff08
+#define ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON 0xff09
+#define ZCL_ATTR_BASIC_UPTIME                     0xff0a
+#define ZCL_ATTR_BASIC_RELAY_ON_TIME              0xff0b
+#define ZCL_ATTR_BASIC_SUPPLY_VOLTAGE             0xff0c
+#define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF       0xff0d
+#define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON        0xff0e
 
 // Power Configuration cluster
 

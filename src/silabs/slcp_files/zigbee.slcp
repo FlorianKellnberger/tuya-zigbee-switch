@@ -30,10 +30,12 @@ source:
 - {path: ../../hal/common/zigbee.h}
 - {path: ../../base_components/button.c}
 - {path: ../../base_components/battery.c}
+- {path: ../../base_components/diagnostics.c}
 - {path: ../../base_components/led.c}
 - {path: ../../base_components/network_indicator.c}
 - {path: ../../base_components/relay.c}
 - {path: ../../base_components/battery.h}
+- {path: ../../base_components/diagnostics.h}
 - {path: ../../base_components/button.h}
 - {path: ../../base_components/led.h}
 - {path: ../../base_components/network_indicator.h}
