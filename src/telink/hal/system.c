@@ -15,6 +15,10 @@ hal_reset_reason_t hal_system_get_reset_reason(void) {
     return HAL_RESET_REASON_UNKNOWN; // Not implemented for Telink
 }
 
+hal_hang_info_t hal_system_get_hang_info(void) {
+    return (hal_hang_info_t){ 0 }; // Not implemented for Telink
+}
+
 void hal_factory_reset(void) {
     zb_factoryReset();
 }

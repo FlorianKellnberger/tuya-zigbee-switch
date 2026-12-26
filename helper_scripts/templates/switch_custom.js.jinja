@@ -512,6 +512,8 @@ const definitions = [
             romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
             romasku.forceRejoin("find_parent"),
             romasku.resetReason("reset_reason", "{{first_endpoint}}"),
+            romasku.diagnosticNumber("hang_address", "{{first_endpoint}}", 0xff16, 0x23, undefined, "Only after reset_reason watchdog: program address (decimal) where the firmware hung, to look up in the .s37 file of that build. 0 = no hang or not known, always 0 on Telink"),
+            romasku.diagnosticNumber("hang_caller", "{{first_endpoint}}", 0xff17, 0x23, undefined, "Program address (decimal) the hanging code was called from, see hang_address"),
             romasku.diagnosticNumber("reboot_count", "{{first_endpoint}}", 0xff06, 0x21, undefined, "Number of starts since this counter was introduced or since the last factory reset"),
             romasku.diagnosticNumber("parent_loss_count", "{{first_endpoint}}", 0xff07, 0x21, undefined, "How often the radio connection to the parent (router) was lost since the last start"),
             romasku.diagnosticNumber("parent_switch_count", "{{first_endpoint}}", 0xff0f, 0x21, undefined, "How often the device moved to a better parent (router) on its own since the last start, always 0 on Telink"),

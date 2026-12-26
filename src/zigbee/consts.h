@@ -63,6 +63,8 @@
 #define ZCL_ATTR_BASIC_BEST_ROUTER                0xff13
 #define ZCL_ATTR_BASIC_TX_POWER                   0xff14
 #define ZCL_ATTR_BASIC_MISSED_ACK                 0xff15
+#define ZCL_ATTR_BASIC_HANG_ADDRESS               0xff16
+#define ZCL_ATTR_BASIC_HANG_CALLER                0xff17
 
 // Power Configuration cluster
 
