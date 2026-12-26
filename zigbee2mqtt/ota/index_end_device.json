@@ -2057,62 +2057,6 @@
     "modelId": "DONGLE-E-ROUTER"
   },
   {
-    "fileName": "tlc_switch-1.1.6-013e61ba.zigbee",
-    "fileVersion": 285618196,
-    "fileSize": 153858,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.6-013e61ba.zigbee",
-    "imageType": 47119,
-    "manufacturerCode": 4417,
-    "sha512": "ea5ee9e11f47ce6d8c33bf54e09e1180cfd05d68cc3554e8b74e6061662dba7ce4f79250d9cb40b4bf96762798bf14110c4976c567093684c29333674a7b7ad7",
-    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_9bzxjmjp",
-      "9bzxjmjp"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.6-013e61ba-from_tuya.zigbee",
-    "fileVersion": 4294967295,
-    "fileSize": 153858,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.6-013e61ba-from_tuya.zigbee",
-    "imageType": 54179,
-    "manufacturerCode": 4417,
-    "sha512": "05699982f7bcbd3a3fc4171830aba36cab0aef55cfea3179d8d8a6b9711db723b4a317b47e82cdc708c9fa6db01a33cd028c08913e6a1f1e8669d48274ebd8e3",
-    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_9bzxjmjp",
-      "9bzxjmjp"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.6-013e61ba.zigbee",
-    "fileVersion": 285618196,
-    "fileSize": 153874,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0012_END_DEVICE/tlc_switch-1.1.6-013e61ba.zigbee",
-    "imageType": 47120,
-    "manufacturerCode": 4417,
-    "sha512": "ae9a122d4c47c2d12d3e6ee7d2f53d854a174012307aa5e9884a935b0ed90dde6f7ab4450c937fe73843281457725675fb2a631cce38e5d55742cd458823561d",
-    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_axmpdjjk",
-      "axmpdjjk"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.6-013e61ba-from_tuya.zigbee",
-    "fileVersion": 4294967295,
-    "fileSize": 153874,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0012_END_DEVICE/tlc_switch-1.1.6-013e61ba-from_tuya.zigbee",
-    "imageType": 54179,
-    "manufacturerCode": 4417,
-    "sha512": "733be08050b9b1b444bbb4117188205f4198df00c2dfeffcf5a16eccab6f3a2351243edcdcd73b4d51e02e438dc9ccfa1bc6c1875edcbb434d577926193a1570",
-    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_axmpdjjk",
-      "axmpdjjk"
-    ]
-  },
-  {
     "fileName": "tlc_switch-1.1.6-19056b43.zigbee",
     "fileVersion": 285618202,
     "fileSize": 180042,
@@ -2138,6 +2082,62 @@
     "manufacturerName": [
       "_TZ3000_rbl8c85w",
       "rbl8c85w"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-fcaa377d.zigbee",
+    "fileVersion": 285618205,
+    "fileSize": 153970,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.6-fcaa377d.zigbee",
+    "imageType": 47119,
+    "manufacturerCode": 4417,
+    "sha512": "52cf062b93fc05ff08135603ea8d1fa50fecdfb460e496ad5aa5cc614bcc0d92661accc74e8077bfe0af564ea9e5ec553ae876496c3d4b57be7ce6020d19c6fe",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_9bzxjmjp",
+      "9bzxjmjp"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-fcaa377d-from_tuya.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 153970,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0011_END_DEVICE/tlc_switch-1.1.6-fcaa377d-from_tuya.zigbee",
+    "imageType": 54179,
+    "manufacturerCode": 4417,
+    "sha512": "36a8da0e1624a326ba21d1c9a799da5358a7f8550d719f3e74f5808314954a1feb0bfdaa51711c0367c06d4d46f63f950b00e4e70cdc27dc76ebb8af4d1ec4ba",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_9bzxjmjp",
+      "9bzxjmjp"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-fcaa377d.zigbee",
+    "fileVersion": 285618205,
+    "fileSize": 153986,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0012_END_DEVICE/tlc_switch-1.1.6-fcaa377d.zigbee",
+    "imageType": 47120,
+    "manufacturerCode": 4417,
+    "sha512": "af011237c6ea57b0acd40673e92dab6e39b98567e5e7d5294950459b6d797a0acc48e8cf08fa9d36cdc4094a48c562e664090259536e45bb1348029d7f87f4f4",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_axmpdjjk",
+      "axmpdjjk"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-fcaa377d-from_tuya.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 153986,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_YC34_TS0012_END_DEVICE/tlc_switch-1.1.6-fcaa377d-from_tuya.zigbee",
+    "imageType": 54179,
+    "manufacturerCode": 4417,
+    "sha512": "8244797baad175ab82261329a524c4cc22423bdc25429ce41459a1a7f515dd279d16b80fbcfe598e7a1d9bbd78174ef136e84c09d9d8cacec5b2cbc7caba814c",
+    "otaHeaderString": "Telink OTA Image\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_axmpdjjk",
+      "axmpdjjk"
     ]
   }
 ]
