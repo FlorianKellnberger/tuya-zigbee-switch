@@ -19,6 +19,8 @@ Please describe what you are working on, under ## Upcoming
 - Force rejoin (`rejoin`, Basic cluster attribute 0xff04, write any non-zero value). The device rejoins the
   network without leaving it and attaches to the parent with the best signal, e.g. after a new router was added.
   Network, bindings and settings are kept. Shown as a button in the Z2M converter.
+- Silabs end devices: parent check after each (re)connect and every 6 h. The SDK picks the parent from a single beacon request, so one lost answer could leave the device on a much weaker router.
+  Now the device listens 4 more times (~10 s after connecting) and rejoins if a router is at least 10 dB stronger, up to 3 times in a row. The 6 h check finds routers that were added or came back later.
 - Diagnostics, read only on the Basic cluster (0xff05-0xff0e), to tell a power problem from a radio problem. Only sent when read, never reported:
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
   - `parent_loss_count`, `parent_loss_count_relay_on`, `uptime`, `relay_on_time` (since the last start)
