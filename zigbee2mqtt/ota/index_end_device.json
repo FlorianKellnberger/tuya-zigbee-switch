@@ -2032,17 +2032,6 @@
     ]
   },
   {
-    "fileName": "router-1.1.2.ota",
-    "fileVersion": 16843264,
-    "fileSize": 244014,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/dongle-e-router/router-1.1.2.ota",
-    "imageType": 58625,
-    "manufacturerCode": 4169,
-    "sha512": "faaf1bfbf508d059f0ee8517a1625159d8875cc32d165c758e749a81930937d2d8805c6c4e868e3ab6f969287eedd0d89e4b2c8e1507f20f7e7b58756ae2cf3d",
-    "otaHeaderString": "ZBDongle-E router\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "modelId": "DONGLE-E-ROUTER"
-  },
-  {
     "fileName": "tlc_switch-1.1.6-fcaa377d.zigbee",
     "fileVersion": 285618205,
     "fileSize": 153970,
@@ -2139,5 +2128,16 @@
       "_TZ3000_rbl8c85w",
       "rbl8c85w"
     ]
+  },
+  {
+    "fileName": "router-1.1.3.ota",
+    "fileVersion": 16843520,
+    "fileSize": 244198,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/dongle-e-router/router-1.1.3.ota",
+    "imageType": 58625,
+    "manufacturerCode": 4169,
+    "sha512": "a3aded4f470b6dabfaac4bf193a2214a3a3b27c2643a5c828d3f24d57387484c3cc6252ba06fc120525869198d0d2f4b7923cde4bc225421053fd308d0af23af",
+    "otaHeaderString": "ZBDongle-E router\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "modelId": "DONGLE-E-ROUTER"
   }
 ]
