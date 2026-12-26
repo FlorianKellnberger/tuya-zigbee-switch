@@ -258,10 +258,9 @@ void relay_cluster_handle_startup_mode(zigbee_relay_cluster *cluster) {
         NV_ITEM_RELAY_CLUSTER_DATA(cluster->relay_idx),
         sizeof(zigbee_relay_cluster_config), (uint8_t *)&nv_config_buffer);
 
-    if (st != HAL_NVM_SUCCESS)
-        return;
-
-    uint8_t prev_on = nv_config_buffer.on_off;
+    // Nothing stored yet: still apply the default startup mode. A latching
+    // relay keeps its position over a restart, so it can be on by now.
+    uint8_t prev_on = st == HAL_NVM_SUCCESS ? nv_config_buffer.on_off : 0;
 
     switch (cluster->startup_mode) {
     case ZCL_START_UP_ONOFF_SET_ONOFF_TO_OFF:
