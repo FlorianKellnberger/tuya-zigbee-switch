@@ -108,6 +108,27 @@ typedef void (*hal_parent_switched_callback_t)(void);
 void hal_zigbee_register_on_parent_switched_callback(
     hal_parent_switched_callback_t callback);
 
+/** Result of the last parent check, as heard by this device */
+typedef struct {
+    uint16_t count;       // Finished checks since the last start
+    int8_t   parent_rssi; // dBm, HAL_NO_RSSI = parent did not answer
+    int8_t   best_rssi;   // Best other router in dBm, HAL_NO_RSSI = none heard
+    uint16_t best_router; // Its short address, 0xffff = none heard
+} hal_parent_check_result_t;
+
+#define HAL_NO_RSSI    INT8_MIN
+
+/** Function called when a parent check is done */
+typedef void (*hal_parent_check_callback_t)(
+    const hal_parent_check_result_t *result);
+
+/**
+ * Register callback for finished parent checks, whether the device moves
+ * afterwards or not. Only called on Silabs end devices.
+ */
+void hal_zigbee_register_on_parent_check_callback(
+    hal_parent_check_callback_t callback);
+
 /** Function called from time to time right after radio activity */
 typedef void (*hal_poll_callback_t)(void);
 

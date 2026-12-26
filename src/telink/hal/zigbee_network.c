@@ -103,6 +103,11 @@ void hal_zigbee_register_on_parent_switched_callback(
     (void)callback; // Not used, there is no parent check on Telink
 }
 
+void hal_zigbee_register_on_parent_check_callback(
+    hal_parent_check_callback_t callback) {
+    (void)callback; // Not used, there is no parent check on Telink
+}
+
 void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
     (void)callback; // Not used, the supply voltage is not measured on Telink
 }

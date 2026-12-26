@@ -86,6 +86,22 @@ static int cmd_parent_switched(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_parent_check(int argc, char **argv) {
+    if (argc != 5) {
+        io_res_err("usage: parent_check <count> <parent_rssi> <best_rssi> <best_router>");
+        return -1;
+    }
+    hal_parent_check_result_t result = {
+        .count       = (uint16_t)strtoul(argv[1], NULL, 0),
+        .parent_rssi = (int8_t)strtol(argv[2],    NULL, 0),
+        .best_rssi   = (int8_t)strtol(argv[3],    NULL, 0),
+        .best_router = (uint16_t)strtoul(argv[4], NULL, 0),
+    };
+    stub_zigbee_parent_check(&result);
+    io_res_ok("parent_check");
+    return 0;
+}
+
 static int cmd_quit(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -408,6 +424,7 @@ static const SimpleReplCommand kCmds[] = {
     { "set_battery_voltage", cmd_set_battery_voltage },
     { "parent_lost",         cmd_parent_lost         },
     { "parent_switched",     cmd_parent_switched     },
+    { "parent_check",        cmd_parent_check        },
     { "q",                   cmd_quit                },
     { "quit",                cmd_quit                },
 };

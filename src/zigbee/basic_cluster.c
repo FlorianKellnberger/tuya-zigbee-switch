@@ -142,14 +142,22 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_READONLY, diagnostics.supply_min_relay_on_mv);
     SETUP_ATTR(25, ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT, ZCL_DATA_TYPE_UINT16,
                ATTR_READONLY, diagnostics.parent_switch_count);
+    SETUP_ATTR(26, ZCL_ATTR_BASIC_PARENT_CHECK_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_check_count);
+    SETUP_ATTR(27, ZCL_ATTR_BASIC_PARENT_RSSI, ZCL_DATA_TYPE_INT8,
+               ATTR_READONLY, diagnostics.parent_rssi);
+    SETUP_ATTR(28, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI, ZCL_DATA_TYPE_INT8,
+               ATTR_READONLY, diagnostics.best_router_rssi);
+    SETUP_ATTR(29, ZCL_ATTR_BASIC_BEST_ROUTER, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.best_router);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(26, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(30, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 27 : 26;
+        network_indicator.has_dedicated_led ? 31 : 30;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;

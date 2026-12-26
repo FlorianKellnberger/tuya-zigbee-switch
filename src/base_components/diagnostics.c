@@ -103,6 +103,13 @@ static void on_parent_switched(void) {
     increment(&diagnostics.parent_switch_count);
 }
 
+static void on_parent_check(const hal_parent_check_result_t *result) {
+    diagnostics.parent_check_count = result->count;
+    diagnostics.parent_rssi        = result->parent_rssi;
+    diagnostics.best_router_rssi   = result->best_rssi;
+    diagnostics.best_router        = result->best_router;
+}
+
 static void tick(void *arg) {
     (void)arg;
     update_times();
@@ -165,6 +172,10 @@ void diagnostics_init(void) {
                         &diagnostics.reboot_count_relay_on);
     }
 
+    diagnostics.parent_rssi      = HAL_NO_RSSI;
+    diagnostics.best_router_rssi = HAL_NO_RSSI;
+    diagnostics.best_router      = 0xffff;
+
     tick_task.handler       = tick;
     save_relay_task.handler = save_relay;
     hal_tasks_init(&tick_task);
@@ -175,6 +186,7 @@ void diagnostics_init(void) {
 
     hal_zigbee_register_on_parent_lost_callback(on_parent_lost);
     hal_zigbee_register_on_parent_switched_callback(on_parent_switched);
+    hal_zigbee_register_on_parent_check_callback(on_parent_check);
     hal_zigbee_register_on_poll_callback(diagnostics_sample_supply);
     diagnostics_on_relay_change();
     diagnostics_sample_supply();

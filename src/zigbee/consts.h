@@ -57,6 +57,10 @@
 #define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF       0xff0d
 #define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON        0xff0e
 #define ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT        0xff0f
+#define ZCL_ATTR_BASIC_PARENT_CHECK_COUNT         0xff10
+#define ZCL_ATTR_BASIC_PARENT_RSSI                0xff11
+#define ZCL_ATTR_BASIC_BEST_ROUTER_RSSI           0xff12
+#define ZCL_ATTR_BASIC_BEST_ROUTER                0xff13
 
 // Power Configuration cluster
 
