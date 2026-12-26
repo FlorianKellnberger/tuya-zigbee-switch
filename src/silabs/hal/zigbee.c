@@ -377,28 +377,35 @@ void hal_zigbee_rejoin() {
 #ifdef END_DEVICE
 // Parent check: the stack picks its parent from a single beacon request. If
 // the answer of the best router gets lost, the device ends up on a worse one
-// and stays there. So listen a few more times after each (re)connect, and
-// rejoin if a clearly stronger router answers. Repeated every few hours to
-// find a router that was added or came back later.
-#define PARENT_CHECK_DELAY_MS       10000
-#define PARENT_CHECK_JITTER_MS      5000 // Not all devices at the same time
-#define PARENT_CHECK_INTERVAL_MS    (6UL * 60 * 60 * 1000)
-#define PARENT_CHECK_SCAN_GAP_MS    500
-#define PARENT_CHECK_SCANS          4
-#define PARENT_CHECK_SCAN_DURATION  3  // 138 ms, same as the stack's rejoin
-#define PARENT_CHECK_MAX_SCAN_MS    1000
-#define PARENT_CHECK_MIN_GAIN_DB    10
-#define PARENT_CHECK_MAX_REJOINS    3  // Then keep the parent, whatever it is
-#define NO_RSSI                     INT8_MIN
+// and stays there, even if the signal of its parent gets weaker later on.
+// So listen a few more times after each (re)connect, then once every few
+// minutes, and rejoin if another router is clearly stronger than the parent.
+#define PARENT_CHECK_DELAY_MS               10000
+#define PARENT_CHECK_JITTER_MS              5000 // Not all devices at the same time
+#define PARENT_CHECK_INTERVAL_MS            (5UL * 60 * 1000)
+#define PARENT_CHECK_BATTERY_INTERVAL_MS    (60UL * 60 * 1000)
+#define PARENT_CHECK_BATTERY_POLL_MS        10000 // Polls slower: on battery
+#define PARENT_CHECK_SCAN_GAP_MS            500
+#define PARENT_CHECK_SCANS                  4  // Needed for a decision to move
+#define PARENT_CHECK_SCAN_DURATION          3  // 138 ms, same as the stack's rejoin
+#define PARENT_CHECK_MAX_SCAN_MS            1000
+#define PARENT_CHECK_MIN_GAIN_DB            10
+#define PARENT_CHECK_MAX_REJOINS            3  // Then keep the parent, whatever it is
+#define PARENT_CHECK_PAUSE_MS               (6UL * 60 * 60 * 1000) // ... for this long
+#define NO_RSSI                             INT8_MIN
+#define NO_SENDER                           0xFFFF
 
 static hal_task_t parent_check_task;
-static uint8_t    parent_check_scans_left = 0;
-static uint8_t    parent_check_rejoins    = 0;
-static bool       parent_check_scanning   = false;
-static int8_t     parent_check_best_rssi  = NO_RSSI;
-static uint32_t   parent_check_scan_ms    = 0;
-static bool       parent_check_moving     = false;
-static uint16_t   parent_check_old_parent = 0;
+static uint8_t    parent_check_scans_left  = 0;
+static uint8_t    parent_check_scans_done  = 0;
+static uint8_t    parent_check_rejoins     = 0;
+static bool       parent_check_scanning    = false;
+static uint16_t   parent_check_sender      = NO_SENDER;
+static int8_t     parent_check_parent_rssi = NO_RSSI;
+static int8_t     parent_check_best_rssi   = NO_RSSI; // Best other router
+static uint32_t   parent_check_scan_ms     = 0;
+static bool       parent_check_moving      = false;
+static uint16_t   parent_check_old_parent  = 0;
 
 // Called by the SDK before deep sleep (EM2). Keep the receiver on during a scan.
 bool sl_zigbee_af_idle_sleep_ok_to_sleep_cb(uint32_t duration_ms) {
@@ -408,24 +415,59 @@ bool sl_zigbee_af_idle_sleep_ok_to_sleep_cb(uint32_t duration_ms) {
            hal_millis() - parent_check_scan_ms > PARENT_CHECK_MAX_SCAN_MS;
 }
 
-static void parent_check_schedule(uint32_t delay_ms) {
-    parent_check_scans_left = PARENT_CHECK_SCANS;
-    parent_check_best_rssi  = NO_RSSI;
+// Called by the SDK for every received packet (weak, replaced here like the
+// SDK component zigbee_packet_handoff does). The scan result does not tell who
+// sent a beacon, so remember it here: this runs right before the scan result.
+sl_zigbee_packet_action_t sli_zigbee_dispatch_packet_handoff_incoming_callback(
+    sl_zigbee_zigbee_packet_type_t packet_type,
+    sli_buffer_manager_buffer_t packet, uint8_t index, void *data,
+    uint8_t data_len) {
+    (void)packet;
+    (void)index;
+    (void)data_len;
+    if (packet_type == SL_ZIGBEE_ZIGBEE_PACKET_TYPE_BEACON && data != NULL) {
+        parent_check_sender = ((sl_zigbee_beacon_data_t *)data)->sender;
+    }
+    return SL_ZIGBEE_ACCEPT_PACKET;
+}
+
+static void parent_check_schedule(uint8_t scans, uint32_t delay_ms) {
+    parent_check_scans_left  = scans;
+    parent_check_scans_done  = 0;
+    parent_check_parent_rssi = NO_RSSI;
+    parent_check_best_rssi   = NO_RSSI;
     hal_tasks_schedule(&parent_check_task,
                        delay_ms + sl_zigbee_get_pseudo_random_number() %
                        PARENT_CHECK_JITTER_MS);
 }
 
+static void parent_check_schedule_next(void) {
+    // Every scan costs battery, so battery devices listen less often
+    bool on_battery = sl_zigbee_af_get_long_poll_interval_ms_cb() >
+                      PARENT_CHECK_BATTERY_POLL_MS;
+
+    parent_check_schedule(1, on_battery ? PARENT_CHECK_BATTERY_INTERVAL_MS
+                                        : PARENT_CHECK_INTERVAL_MS);
+}
+
 static void parent_check_scan_handler(
     sl_zigbee_af_plugin_scan_dispatch_scan_results_t *results) {
     if (!sl_zigbee_af_scan_dispatch_scan_results_are_complete(results)) {
-        uint8_t own_pan_id[EXTENDED_PAN_ID_SIZE];
+        uint8_t  own_pan_id[EXTENDED_PAN_ID_SIZE];
+        uint16_t sender = parent_check_sender;
+
+        parent_check_sender = NO_SENDER;
         sl_zigbee_get_extended_pan_id(own_pan_id);
-        if (results->network != NULL &&
+        if (results->network == NULL ||
             memcmp(results->network->extendedPanId, own_pan_id,
-                   EXTENDED_PAN_ID_SIZE) == 0 &&
-            results->rssi > parent_check_best_rssi) {
-            parent_check_best_rssi = results->rssi;
+                   EXTENDED_PAN_ID_SIZE) != 0) {
+            return;
+        }
+        int8_t *best = sender == sl_zigbee_get_parent_id()
+                       ? &parent_check_parent_rssi
+                       : &parent_check_best_rssi;
+        if (results->rssi > *best) {
+            *best = results->rssi;
         }
         return;
     }
@@ -435,10 +477,26 @@ static void parent_check_scan_handler(
         return;
     }
     parent_check_scanning = false;
+    parent_check_scans_done++;
     if (parent_check_scans_left > 0) {
         parent_check_scans_left--;
     }
     hal_tasks_schedule(&parent_check_task, PARENT_CHECK_SCAN_GAP_MS);
+}
+
+static bool parent_check_found_better(void) {
+    int8_t parent_rssi = parent_check_parent_rssi;
+
+    if (parent_rssi == NO_RSSI) {
+        // The parent did not answer. Use the running average over its data
+        // packets, which can be old (0 = none yet).
+        parent_rssi = sl_zigbee_get_avg_parent_rssi();
+        if (parent_rssi == 0) {
+            return false;
+        }
+    }
+    return parent_check_best_rssi != NO_RSSI &&
+           parent_check_best_rssi - parent_rssi >= PARENT_CHECK_MIN_GAIN_DB;
 }
 
 static void parent_check_handler(void *arg) {
@@ -461,26 +519,34 @@ static void parent_check_handler(void *arg) {
         parent_check_scanning =
             sl_zigbee_af_scan_dispatch_schedule_scan(&scan) == SL_STATUS_OK;
         if (!parent_check_scanning) {
-            parent_check_schedule(PARENT_CHECK_INTERVAL_MS);
+            parent_check_schedule_next();
         }
         return;
     }
 
-    // Running average over the packets of the current parent, 0 = none yet
-    int8_t parent_rssi = sl_zigbee_get_avg_parent_rssi();
-    if (parent_rssi != 0 && parent_check_best_rssi != NO_RSSI &&
-        parent_check_best_rssi - parent_rssi >= PARENT_CHECK_MIN_GAIN_DB &&
-        parent_check_rejoins < PARENT_CHECK_MAX_REJOINS) {
-        parent_check_rejoins++;
-        printf("Better parent: %d dBm, current: %d dBm\r\n",
-               parent_check_best_rssi, parent_rssi);
-        parent_check_moving     = true;
-        parent_check_old_parent = sl_zigbee_get_parent_id();
-        hal_zigbee_rejoin(); // Checked again once connected
+    if (!parent_check_found_better()) {
+        parent_check_rejoins = 0;
+        parent_check_schedule_next();
         return;
     }
-    parent_check_rejoins = 0;
-    parent_check_schedule(PARENT_CHECK_INTERVAL_MS);
+    if (parent_check_scans_done < PARENT_CHECK_SCANS) {
+        // A single scan can miss a beacon or catch a fade, so confirm it
+        parent_check_scans_left = PARENT_CHECK_SCANS - parent_check_scans_done;
+        hal_tasks_schedule(&parent_check_task, PARENT_CHECK_SCAN_GAP_MS);
+        return;
+    }
+    if (parent_check_rejoins >= PARENT_CHECK_MAX_REJOINS) {
+        // The stronger router does not take this device
+        parent_check_rejoins = 0;
+        parent_check_schedule(1, PARENT_CHECK_PAUSE_MS);
+        return;
+    }
+    parent_check_rejoins++;
+    printf("Better parent: %d dBm, current: %d dBm\r\n",
+           parent_check_best_rssi, parent_check_parent_rssi);
+    parent_check_moving     = true;
+    parent_check_old_parent = sl_zigbee_get_parent_id();
+    hal_zigbee_rejoin(); // Checked again once connected
 }
 
 static void parent_check_start(void) {
@@ -499,7 +565,7 @@ static void parent_check_start(void) {
             parent_switched_callback();
         }
     }
-    parent_check_schedule(PARENT_CHECK_DELAY_MS);
+    parent_check_schedule(PARENT_CHECK_SCANS, PARENT_CHECK_DELAY_MS);
 }
 #endif
 
