@@ -34,6 +34,7 @@ Please describe what you are working on, under ## Upcoming
   - Silabs end devices did not rejoin by themselves after the coordinator/parent was offline for more than ~40 s (only a button press brought them back). The rejoin attempt limit was 4, and the following network steering got stuck in the "no parent" state
   - Silabs end devices gave up on their parent after only 3 unanswered polls (~0.3 s) and rejoined. Now 8 polls, 250 ms apart (~2 s), like the Tuya stock firmware
   - Silabs timing (button long press, poll control, ...) broke after ~36 h uptime, when the 32-bit sleeptimer tick wrapped
+  - Telink: the time jumped back to 0 every ~268 s. A button press at that moment could be detected as a long press or trigger the hold-to-reset, and `uptime` was far too high
   - Silabs: a device config with more clusters/attributes than the endpoint buffers hold overwrote memory, it is now refused
 
 ## 1.1.3
