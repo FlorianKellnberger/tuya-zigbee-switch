@@ -62,6 +62,7 @@
 #define ZCL_ATTR_BASIC_BEST_ROUTER_RSSI           0xff12
 #define ZCL_ATTR_BASIC_BEST_ROUTER                0xff13
 #define ZCL_ATTR_BASIC_TX_POWER                   0xff14
+#define ZCL_ATTR_BASIC_MISSED_ACK                 0xff15
 
 // Power Configuration cluster
 

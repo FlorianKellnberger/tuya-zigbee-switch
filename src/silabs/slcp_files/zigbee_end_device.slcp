@@ -131,6 +131,11 @@ configuration:
 - condition: [device_series_2]
   name: NVM3_DEFAULT_NVM_SIZE
   value: '32768'
+# The 38.4 MHz crystal of the Tuya modules needs more load than on the Silabs boards (SDK default 140).
+# 160 is what all dumped stock firmwares use if the module has no factory calibration.
+- condition: [device_sdid_200]
+  name: SL_DEVICE_INIT_HFXO_CTUNE
+  value: '160'
 - {name: SL_PSA_ITS_SUPPORT_V1_DRIVER, value: '0'}
 - {name: SL_PSA_ITS_SUPPORT_V2_DRIVER, value: '0'}
 - {name: SL_PSA_ITS_SUPPORT_V3_DRIVER, value: '1'}

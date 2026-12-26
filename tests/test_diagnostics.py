@@ -3,6 +3,7 @@ from conftest import Device
 from zcl_consts import (
     ZCL_ATTR_BASIC_BEST_ROUTER,
     ZCL_ATTR_BASIC_BEST_ROUTER_RSSI,
+    ZCL_ATTR_BASIC_MISSED_ACK,
     ZCL_ATTR_BASIC_PARENT_CHECK_COUNT,
     ZCL_ATTR_BASIC_PARENT_LOSS_COUNT,
     ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON,
@@ -62,12 +63,14 @@ def test_parent_check_result() -> None:
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI) == -128
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER) == 0xFFFF
         assert read(device, ZCL_ATTR_BASIC_TX_POWER) == -128
-        proc.exec("parent_check 3 -82 -75 0xC634 11")
+        assert read(device, ZCL_ATTR_BASIC_MISSED_ACK) == 255
+        proc.exec("parent_check 3 -82 -75 0xC634 11 37")
         assert read(device, ZCL_ATTR_BASIC_PARENT_CHECK_COUNT) == 3
         assert read(device, ZCL_ATTR_BASIC_PARENT_RSSI) == -82
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI) == -75
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER) == 0xC634
         assert read(device, ZCL_ATTR_BASIC_TX_POWER) == 11
+        assert read(device, ZCL_ATTR_BASIC_MISSED_ACK) == 37
 
 
 def test_reboot_is_split_by_relay_state() -> None:
