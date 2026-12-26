@@ -2,7 +2,10 @@
 
 #include "app/framework/include/af.h"
 #include "app/framework/plugin/ota-client/ota-client.h"
+#include "hal/tasks.h"
+#include "hal/timer.h"
 #include "network-steering.h"
+#include "scan-dispatch.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -267,8 +270,18 @@ void hal_register_on_network_status_change_callback(
     network_status_change_callback = callback;
 }
 
+#ifdef END_DEVICE
+static void parent_check_start(void);
+#endif
+
 void sl_zigbee_af_stack_status_cb(sl_status_t status) {
+#ifdef END_DEVICE
+    if (status == SL_STATUS_NETWORK_UP) {
+        parent_check_start();
+    }
+#else
     (void)status;
+#endif
     notify_network_status_change();
 }
 
@@ -341,9 +354,10 @@ void hal_zigbee_rejoin() {
         return;
     }
     // Secure rejoin on the current channel (mask 0): the stack scans for
-    // beacons, picks the best parent and keeps the network key, bindings and
-    // settings. If it fails, the device ends up without a parent and the
-    // usual parent loss handling (move) takes over.
+    // beacons, picks the strongest parent it hears and keeps the network key,
+    // bindings and settings. The parent check below corrects a bad pick. If
+    // the rejoin fails, the device ends up without a parent and the usual
+    // parent loss handling (move) takes over.
     sl_status_t st = sl_zigbee_find_and_rejoin_network(
         true, 0, SL_ZIGBEE_REJOIN_DUE_TO_APP_EVENT_1,
         SL_ZIGBEE_DEVICE_TYPE_UNCHANGED);
@@ -352,6 +366,123 @@ void hal_zigbee_rejoin() {
     }
 #endif
 }
+
+#ifdef END_DEVICE
+// Parent check: the stack picks its parent from a single beacon request. If
+// the answer of the best router gets lost, the device ends up on a worse one
+// and stays there. So listen a few more times after each (re)connect, and
+// rejoin if a clearly stronger router answers. Repeated every few hours to
+// find a router that was added or came back later.
+#define PARENT_CHECK_DELAY_MS       10000
+#define PARENT_CHECK_JITTER_MS      5000 // Not all devices at the same time
+#define PARENT_CHECK_INTERVAL_MS    (6UL * 60 * 60 * 1000)
+#define PARENT_CHECK_SCAN_GAP_MS    500
+#define PARENT_CHECK_SCANS          4
+#define PARENT_CHECK_SCAN_DURATION  3  // 138 ms, same as the stack's rejoin
+#define PARENT_CHECK_MAX_SCAN_MS    1000
+#define PARENT_CHECK_MIN_GAIN_DB    10
+#define PARENT_CHECK_MAX_REJOINS    3  // Then keep the parent, whatever it is
+#define NO_RSSI                     INT8_MIN
+
+static hal_task_t parent_check_task;
+static uint8_t    parent_check_scans_left = 0;
+static uint8_t    parent_check_rejoins    = 0;
+static bool       parent_check_scanning   = false;
+static int8_t     parent_check_best_rssi  = NO_RSSI;
+static uint32_t   parent_check_scan_ms    = 0;
+
+// Called by the SDK before deep sleep (EM2). Keep the receiver on during a scan.
+bool sl_zigbee_af_idle_sleep_ok_to_sleep_cb(uint32_t duration_ms) {
+    (void)duration_ms;
+    // Never block sleep for longer than a scan can take
+    return !parent_check_scanning ||
+           hal_millis() - parent_check_scan_ms > PARENT_CHECK_MAX_SCAN_MS;
+}
+
+static void parent_check_schedule(uint32_t delay_ms) {
+    parent_check_scans_left = PARENT_CHECK_SCANS;
+    parent_check_best_rssi  = NO_RSSI;
+    hal_tasks_schedule(&parent_check_task,
+                       delay_ms + sl_zigbee_get_pseudo_random_number() %
+                       PARENT_CHECK_JITTER_MS);
+}
+
+static void parent_check_scan_handler(
+    sl_zigbee_af_plugin_scan_dispatch_scan_results_t *results) {
+    if (!sl_zigbee_af_scan_dispatch_scan_results_are_complete(results)) {
+        uint8_t own_pan_id[EXTENDED_PAN_ID_SIZE];
+        sl_zigbee_get_extended_pan_id(own_pan_id);
+        if (results->network != NULL &&
+            memcmp(results->network->extendedPanId, own_pan_id,
+                   EXTENDED_PAN_ID_SIZE) == 0 &&
+            results->rssi > parent_check_best_rssi) {
+            parent_check_best_rssi = results->rssi;
+        }
+        return;
+    }
+    // A failed channel is reported separately, the scan only ends with OK
+    if (results->status != SL_STATUS_OK &&
+        !sl_zigbee_af_scan_dispatch_scan_results_are_failure(results)) {
+        return;
+    }
+    parent_check_scanning = false;
+    if (parent_check_scans_left > 0) {
+        parent_check_scans_left--;
+    }
+    hal_tasks_schedule(&parent_check_task, PARENT_CHECK_SCAN_GAP_MS);
+}
+
+static void parent_check_handler(void *arg) {
+    (void)arg;
+
+    // Parent lost in the meantime: the next connect starts a new check
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK ||
+        sl_zigbee_is_performing_rejoin() || parent_check_scanning) {
+        return;
+    }
+
+    if (parent_check_scans_left > 0) {
+        sl_zigbee_af_plugin_scan_dispatch_scan_data_t scan = {
+            .scanType    = SL_ZIGBEE_ACTIVE_SCAN,
+            .channelMask = 0, // Current channel
+            .duration    = PARENT_CHECK_SCAN_DURATION,
+            .handler     = parent_check_scan_handler,
+        };
+        parent_check_scan_ms  = hal_millis();
+        parent_check_scanning =
+            sl_zigbee_af_scan_dispatch_schedule_scan(&scan) == SL_STATUS_OK;
+        if (!parent_check_scanning) {
+            parent_check_schedule(PARENT_CHECK_INTERVAL_MS);
+        }
+        return;
+    }
+
+    // Running average over the packets of the current parent, 0 = none yet
+    int8_t parent_rssi = sl_zigbee_get_avg_parent_rssi();
+    if (parent_rssi != 0 && parent_check_best_rssi != NO_RSSI &&
+        parent_check_best_rssi - parent_rssi >= PARENT_CHECK_MIN_GAIN_DB &&
+        parent_check_rejoins < PARENT_CHECK_MAX_REJOINS) {
+        parent_check_rejoins++;
+        printf("Better parent: %d dBm, current: %d dBm\r\n",
+               parent_check_best_rssi, parent_rssi);
+        hal_zigbee_rejoin(); // Checked again once connected
+        return;
+    }
+    parent_check_rejoins = 0;
+    parent_check_schedule(PARENT_CHECK_INTERVAL_MS);
+}
+
+static void parent_check_start(void) {
+    static bool initialized = false;
+
+    if (!initialized) {
+        initialized = true;
+        parent_check_task.handler = parent_check_handler;
+        hal_tasks_init(&parent_check_task);
+    }
+    parent_check_schedule(PARENT_CHECK_DELAY_MS);
+}
+#endif
 
 #define STEERING_RETRY_DELAY_MS    10000
 
