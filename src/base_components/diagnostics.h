@@ -15,6 +15,10 @@ typedef struct {
     uint16_t parent_loss_count;          // Since the last start
     uint16_t parent_loss_count_relay_on; // Since the last start
     uint16_t parent_switch_count;        // Since the last start, see hal/zigbee.h
+    uint16_t parent_check_count;         // Since the last start, see hal/zigbee.h
+    int8_t   parent_rssi;                // Last parent check in dBm, -128 = no answer
+    int8_t   best_router_rssi;           // Best other router in dBm, -128 = none
+    uint16_t best_router;                // Its short address, 0xffff = none
     uint32_t uptime_min;                 // Minutes since the last start
     uint32_t relay_on_min;               // Minutes with a relay on since then
     uint16_t supply_mv;                  // Last measurement, 0 = not measured

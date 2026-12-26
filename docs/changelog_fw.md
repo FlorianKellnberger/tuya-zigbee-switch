@@ -22,10 +22,11 @@ Please describe what you are working on, under ## Upcoming
 - Silabs end devices: parent check. The SDK picks the parent from a single beacon request, so one lost answer could leave the device on a much weaker router, and it never looked again.
   Now the device measures its parent and all other routers in range 4 times ~10 s after each (re)connect, then once every 5 min (battery devices: every hour), and moves if another router is at least 10 dB stronger.
   A better router found by the regular check is confirmed with 3 more measurements first. If 3 moves in a row do not reach it, the device keeps its parent for 6 h.
-- Diagnostics, read only on the Basic cluster (0xff05-0xff0f), to tell a power problem from a radio problem. Only sent when read, never reported:
+- Diagnostics, read only on the Basic cluster (0xff05-0xff13), to tell a power problem from a radio problem. Only sent when read, never reported:
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
   - `parent_loss_count`, `parent_loss_count_relay_on`, `uptime`, `relay_on_time` (since the last start)
   - `parent_switch_count` (Silabs end devices only, since the last start): moves to a stronger router found by the parent check
+  - `parent_check_count`, `parent_rssi`, `best_router_rssi`, `best_router` (Silabs end devices only): what the last parent check measured, so it shows why a device stays or moves
   - `supply_voltage`, `supply_min_relay_off`, `supply_min_relay_on` (Silabs only, not on battery devices)
 - Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
 

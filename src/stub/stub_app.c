@@ -160,6 +160,12 @@ const char *stub_app_attribute_value_to_string(hal_zigbee_attribute *attr,
         else
             buf[0] = '\0';
         break;
+    case ZCL_DATA_TYPE_INT8:
+        if (attr->size >= 1)
+            snprintf(buf, bufsize, "%d", (int8_t)attr->value[0]);
+        else
+            buf[0] = '\0';
+        break;
     case ZCL_DATA_TYPE_UINT16:
         if (attr->size >= 2) {
             uint16_t val = attr->value[0] | (attr->value[1] << 8);

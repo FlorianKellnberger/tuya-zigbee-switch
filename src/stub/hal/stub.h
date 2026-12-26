@@ -22,6 +22,7 @@ void stub_zigbee_enable_debug(int enable);
 void stub_zigbee_set_network_status(hal_zigbee_network_status_t status);
 void stub_zigbee_parent_lost(void);
 void stub_zigbee_parent_switched(void);
+void stub_zigbee_parent_check(const hal_parent_check_result_t *result);
 void stub_zigbee_add_binding(uint16_t short_addr, uint8_t endpoint,
                              uint16_t cluster_id);
 void stub_zigbee_clear_bindings(void);
