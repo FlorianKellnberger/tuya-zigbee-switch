@@ -26,8 +26,9 @@ Please describe what you are working on, under ## Upcoming
   The old parent is left out for 24 h, unless the new one is no better. At most 3 such moves in 24 h.
 - Silabs: transmit with 11 dBm like the stock Tuya firmware instead of 3 dBm (SDK default). Routers now hear the device about 8 dB better. Devices that are already joined use it after the update, without pairing again.
 - Silabs EFR32MG21: tune the 38.4 MHz crystal (CTUNE) to 160 like the stock Tuya firmware instead of 140 (SDK default), so the radio is closer to its nominal frequency. Modules with a factory calibration keep their own value.
-- Diagnostics, read only on the Basic cluster (0xff05-0xff15), to tell a power problem from a radio problem. Only sent when read, never reported:
+- Diagnostics, read only on the Basic cluster (0xff05-0xff17), to tell a power problem from a radio problem. Only sent when read, never reported:
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
+  - `hang_address`, `hang_caller` (Silabs only): after a watchdog restart, the program address where the firmware hung and where that code was called from
   - `parent_loss_count`, `parent_loss_count_relay_on`, `uptime`, `relay_on_time` (since the last start)
   - `parent_switch_count` (Silabs end devices only, since the last start): moves to a better router found by the parent check
   - `parent_check_count`, `parent_rssi`, `best_router_rssi`, `best_router`, `tx_power` (Silabs end devices only): what the last parent check measured, so it shows why a device stays or moves

@@ -10,6 +10,8 @@
  */
 typedef struct {
     uint8_t  reset_reason;               // hal_reset_reason_t
+    uint32_t hang_address;               // hal_hang_info_t, 0 = no hang
+    uint32_t hang_caller;                // hal_hang_info_t, 0 = no hang
     uint16_t reboot_count;               // Kept over restarts
     uint16_t reboot_count_relay_on;      // Kept over restarts
     uint16_t parent_loss_count;          // Since the last start

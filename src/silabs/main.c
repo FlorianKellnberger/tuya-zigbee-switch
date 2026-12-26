@@ -49,8 +49,17 @@ static void init_watchdog(void) {
     init.enable   = true;
     init.em2Run   = false;
     init.debugRun = false;
+    init.warnSel  = wdogWarnTime75pct;
 
     WDOGn_Init(WDOG0, &init);
+
+    // Interrupt after ~6 s without feeding: saves where the firmware hangs, see
+    // hal/system.c. Highest priority, to get through a hang in another interrupt.
+    WDOGn_IntClear(WDOG0, WDOG_IF_WARN);
+    WDOGn_IntEnable(WDOG0, WDOG_IEN_WARN);
+    NVIC_ClearPendingIRQ(WDOG0_IRQn);
+    NVIC_SetPriority(WDOG0_IRQn, 0);
+    NVIC_EnableIRQ(WDOG0_IRQn);
 }
 
 void drop_old_ota_image_if_any() {
