@@ -108,6 +108,7 @@ static void on_parent_check(const hal_parent_check_result_t *result) {
     diagnostics.parent_rssi        = result->parent_rssi;
     diagnostics.best_router_rssi   = result->best_rssi;
     diagnostics.best_router        = result->best_router;
+    diagnostics.tx_power           = result->tx_power;
 }
 
 static void tick(void *arg) {
@@ -175,6 +176,7 @@ void diagnostics_init(void) {
     diagnostics.parent_rssi      = HAL_NO_RSSI;
     diagnostics.best_router_rssi = HAL_NO_RSSI;
     diagnostics.best_router      = 0xffff;
+    diagnostics.tx_power         = HAL_NO_RSSI;
 
     tick_task.handler       = tick;
     save_relay_task.handler = save_relay;

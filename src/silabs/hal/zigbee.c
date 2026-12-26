@@ -274,14 +274,20 @@ void hal_register_on_network_status_change_callback(
 static void parent_check_start(void);
 #endif
 
+// Same as the stock Tuya firmware (read from several flash dumps)
+#define TX_POWER_DBM    11
+
 void sl_zigbee_af_stack_status_cb(sl_status_t status) {
-#ifdef END_DEVICE
     if (status == SL_STATUS_NETWORK_UP) {
+        // The stack restores the power stored when the device joined, which is
+        // only 3 dBm (SDK default of network steering)
+        if (sl_zigbee_get_radio_power() != TX_POWER_DBM) {
+            sl_zigbee_set_radio_power(TX_POWER_DBM);
+        }
+#ifdef END_DEVICE
         parent_check_start();
-    }
-#else
-    (void)status;
 #endif
+    }
     notify_network_status_change();
 }
 
@@ -522,6 +528,7 @@ static void parent_check_publish(void) {
             .parent_rssi = parent_check_parent_rssi,
             .best_rssi   = parent_check_best_rssi,
             .best_router = parent_check_best_id,
+            .tx_power    = sl_zigbee_get_radio_power(),
         };
         parent_check_callback(&result);
     }

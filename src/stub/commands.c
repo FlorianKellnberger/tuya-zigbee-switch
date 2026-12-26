@@ -87,8 +87,8 @@ static int cmd_parent_switched(int argc, char **argv) {
 }
 
 static int cmd_parent_check(int argc, char **argv) {
-    if (argc != 5) {
-        io_res_err("usage: parent_check <count> <parent_rssi> <best_rssi> <best_router>");
+    if (argc != 6) {
+        io_res_err("usage: parent_check <count> <parent_rssi> <best_rssi> <best_router> <tx_power>");
         return -1;
     }
     hal_parent_check_result_t result = {
@@ -96,6 +96,7 @@ static int cmd_parent_check(int argc, char **argv) {
         .parent_rssi = (int8_t)strtol(argv[2],    NULL, 0),
         .best_rssi   = (int8_t)strtol(argv[3],    NULL, 0),
         .best_router = (uint16_t)strtoul(argv[4], NULL, 0),
+        .tx_power    = (int8_t)strtol(argv[5],    NULL, 0),
     };
     stub_zigbee_parent_check(&result);
     io_res_ok("parent_check");

@@ -14,6 +14,7 @@ from zcl_consts import (
     ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF,
     ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON,
     ZCL_ATTR_BASIC_SUPPLY_VOLTAGE,
+    ZCL_ATTR_BASIC_TX_POWER,
     ZCL_ATTR_BASIC_UPTIME,
     ZCL_CLUSTER_BASIC,
 )
@@ -60,11 +61,13 @@ def test_parent_check_result() -> None:
         assert read(device, ZCL_ATTR_BASIC_PARENT_RSSI) == -128
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI) == -128
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER) == 0xFFFF
-        proc.exec("parent_check 3 -82 -75 0xC634")
+        assert read(device, ZCL_ATTR_BASIC_TX_POWER) == -128
+        proc.exec("parent_check 3 -82 -75 0xC634 11")
         assert read(device, ZCL_ATTR_BASIC_PARENT_CHECK_COUNT) == 3
         assert read(device, ZCL_ATTR_BASIC_PARENT_RSSI) == -82
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI) == -75
         assert read(device, ZCL_ATTR_BASIC_BEST_ROUTER) == 0xC634
+        assert read(device, ZCL_ATTR_BASIC_TX_POWER) == 11
 
 
 def test_reboot_is_split_by_relay_state() -> None:

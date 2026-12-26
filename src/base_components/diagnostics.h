@@ -19,6 +19,7 @@ typedef struct {
     int8_t   parent_rssi;                // Last parent check in dBm, -128 = no answer
     int8_t   best_router_rssi;           // Best other router in dBm, -128 = none
     uint16_t best_router;                // Its short address, 0xffff = none
+    int8_t   tx_power;                   // At the last parent check in dBm, -128 = none yet
     uint32_t uptime_min;                 // Minutes since the last start
     uint32_t relay_on_min;               // Minutes with a relay on since then
     uint16_t supply_mv;                  // Last measurement, 0 = not measured
