@@ -39,6 +39,7 @@ Please describe what you are working on, under ## Upcoming
 
 - **Fixed**
   - Silabs end devices did not rejoin by themselves after the coordinator/parent was offline for more than ~40 s (only a button press brought them back). The rejoin attempt limit was 4, and the following network steering got stuck in the "no parent" state
+  - Latching relay on, but state and LED off after a restart (e.g. an update), if no relay setting was ever changed: the startup mode was not applied. Now the relay is really switched off, or set `power_on_behavior` to `previous` to keep it on
   - Silabs end devices gave up on their parent after only 3 unanswered polls (~0.3 s) and rejoined. Now 8 polls, 250 ms apart (~2 s), like the Tuya stock firmware
   - Silabs timing (button long press, poll control, ...) broke after ~36 h uptime, when the 32-bit sleeptimer tick wrapped
   - Telink: the time jumped back to 0 every ~268 s. A button press at that moment could be detected as a long press or trigger the hold-to-reset, and `uptime` was far too high
