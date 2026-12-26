@@ -116,6 +116,19 @@ void stub_zigbee_parent_lost(void) {
     }
 }
 
+static hal_parent_switched_callback_t parent_switched_callback = NULL;
+
+void hal_zigbee_register_on_parent_switched_callback(
+    hal_parent_switched_callback_t callback) {
+    parent_switched_callback = callback;
+}
+
+void stub_zigbee_parent_switched(void) {
+    if (parent_switched_callback != NULL) {
+        parent_switched_callback();
+    }
+}
+
 void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
     (void)callback;
 }

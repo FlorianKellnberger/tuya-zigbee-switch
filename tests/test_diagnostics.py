@@ -3,6 +3,7 @@ from conftest import Device
 from zcl_consts import (
     ZCL_ATTR_BASIC_PARENT_LOSS_COUNT,
     ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON,
+    ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT,
     ZCL_ATTR_BASIC_REBOOT_COUNT,
     ZCL_ATTR_BASIC_REBOOT_COUNT_RELAY_ON,
     ZCL_ATTR_BASIC_RELAY_ON_TIME,
@@ -36,6 +37,16 @@ def test_parent_loss_is_split_by_relay_state() -> None:
         proc.exec("parent_lost")
         assert read(device, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT) == 4
         assert read(device, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON) == 2
+
+
+def test_parent_switch_is_not_a_parent_loss() -> None:
+    with StubProc(device_config=LATCHING) as proc:
+        device = Device(proc)
+        assert read(device, ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT) == 0
+        proc.exec("parent_switched")
+        proc.exec("parent_switched")
+        assert read(device, ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT) == 2
+        assert read(device, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT) == 0
 
 
 def test_reboot_is_split_by_relay_state() -> None:

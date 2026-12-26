@@ -292,6 +292,13 @@ void hal_zigbee_register_on_parent_lost_callback(
     parent_lost_callback = callback;
 }
 
+static hal_parent_switched_callback_t parent_switched_callback = NULL;
+
+void hal_zigbee_register_on_parent_switched_callback(
+    hal_parent_switched_callback_t callback) {
+    parent_switched_callback = callback;
+}
+
 static hal_poll_callback_t poll_callback = NULL;
 
 void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
@@ -390,6 +397,8 @@ static uint8_t    parent_check_rejoins    = 0;
 static bool       parent_check_scanning   = false;
 static int8_t     parent_check_best_rssi  = NO_RSSI;
 static uint32_t   parent_check_scan_ms    = 0;
+static bool       parent_check_moving     = false;
+static uint16_t   parent_check_old_parent = 0;
 
 // Called by the SDK before deep sleep (EM2). Keep the receiver on during a scan.
 bool sl_zigbee_af_idle_sleep_ok_to_sleep_cb(uint32_t duration_ms) {
@@ -465,6 +474,8 @@ static void parent_check_handler(void *arg) {
         parent_check_rejoins++;
         printf("Better parent: %d dBm, current: %d dBm\r\n",
                parent_check_best_rssi, parent_rssi);
+        parent_check_moving     = true;
+        parent_check_old_parent = sl_zigbee_get_parent_id();
         hal_zigbee_rejoin(); // Checked again once connected
         return;
     }
@@ -479,6 +490,14 @@ static void parent_check_start(void) {
         initialized = true;
         parent_check_task.handler = parent_check_handler;
         hal_tasks_init(&parent_check_task);
+    }
+    // The rejoin can also end up on the same parent again
+    if (parent_check_moving) {
+        parent_check_moving = false;
+        if (sl_zigbee_get_parent_id() != parent_check_old_parent &&
+            parent_switched_callback != NULL) {
+            parent_switched_callback();
+        }
     }
     parent_check_schedule(PARENT_CHECK_DELAY_MS);
 }

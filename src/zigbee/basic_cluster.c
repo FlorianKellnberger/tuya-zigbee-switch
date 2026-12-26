@@ -140,14 +140,16 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_READONLY, diagnostics.supply_min_relay_off_mv);
     SETUP_ATTR(24, ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON, ZCL_DATA_TYPE_UINT16,
                ATTR_READONLY, diagnostics.supply_min_relay_on_mv);
+    SETUP_ATTR(25, ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_switch_count);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(25, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(26, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 26 : 25;
+        network_indicator.has_dedicated_led ? 27 : 26;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;

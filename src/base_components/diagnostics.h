@@ -14,6 +14,7 @@ typedef struct {
     uint16_t reboot_count_relay_on;      // Kept over restarts
     uint16_t parent_loss_count;          // Since the last start
     uint16_t parent_loss_count_relay_on; // Since the last start
+    uint16_t parent_switch_count;        // Since the last start, see hal/zigbee.h
     uint32_t uptime_min;                 // Minutes since the last start
     uint32_t relay_on_min;               // Minutes with a relay on since then
     uint16_t supply_mv;                  // Last measurement, 0 = not measured
