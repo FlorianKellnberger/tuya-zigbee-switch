@@ -115,9 +115,11 @@ typedef struct {
     int8_t   best_rssi;   // Best other router in dBm, HAL_NO_RSSI = none heard
     uint16_t best_router; // Its short address, 0xffff = none heard
     int8_t   tx_power;    // Transmit power of this device in dBm
+    uint8_t  missed_ack;  // % of transmissions the parent did not acknowledge
 } hal_parent_check_result_t;
 
-#define HAL_NO_RSSI    INT8_MIN
+#define HAL_NO_RSSI          INT8_MIN
+#define HAL_NO_MISSED_ACK    UINT8_MAX // Nothing sent since the previous check
 
 /** Function called when a parent check is done */
 typedef void (*hal_parent_check_callback_t)(

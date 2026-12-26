@@ -328,12 +328,35 @@ static bool parent_lost = false;
 // Interval between polls while the parent does not answer
 #define MISSED_POLL_RETRY_INTERVAL_MS    250
 
+// Polls since the last call of missed_ack_take()
+static uint32_t polls_sent   = 0;
+static uint32_t polls_failed = 0;
+
+// How well does the parent hear this device? The signal of the parent does not
+// tell that, but every poll must be acknowledged. The radio repeats a poll a
+// few times before it counts as failed, and the stack counts these repeats.
+// Returns the share of transmissions without acknowledge and starts over.
+static uint8_t missed_ack_take(void) {
+    uint16_t counters[SL_ZIGBEE_COUNTER_TYPE_COUNT];
+
+    sl_zigbee_read_and_clear_counters(counters, SL_ZIGBEE_COUNTER_TYPE_COUNT);
+    uint32_t retries = counters[SL_ZIGBEE_COUNTER_MAC_TX_UNICAST_RETRY];
+    uint32_t sent    = polls_sent + retries;
+    uint32_t missed  = polls_failed + retries;
+
+    polls_sent   = 0;
+    polls_failed = 0;
+    return sent == 0 ? HAL_NO_MISSED_ACK : (uint8_t)(missed * 100 / sent);
+}
+
 // Called by the SDK after every data poll, before it picks the next interval.
 // After an unanswered poll the SDK retries at the short poll interval. That
 // burns through the allowed misses within a fraction of a second, so a brief
 // dropout ended in a full rejoin. Slow the retries down to bridge it.
 void sl_zigbee_af_end_device_support_poll_completed_cb(sl_status_t status) {
+    polls_sent++;
     if (status == SL_STATUS_MAC_NO_ACK_RECEIVED) {
+        polls_failed++;
         sl_zigbee_af_set_short_poll_interval_ms_cb(MISSED_POLL_RETRY_INTERVAL_MS);
     } else if (status == SL_STATUS_OK || status == SL_STATUS_MAC_NO_DATA) {
         sl_zigbee_af_set_short_poll_interval_ms_cb(SHORT_POLL_INTERVAL_MS);
@@ -529,6 +552,7 @@ static void parent_check_publish(void) {
             .best_rssi   = parent_check_best_rssi,
             .best_router = parent_check_best_id,
             .tx_power    = sl_zigbee_get_radio_power(),
+            .missed_ack  = missed_ack_take(),
         };
         parent_check_callback(&result);
     }
@@ -602,6 +626,7 @@ static void parent_check_start(void) {
             parent_switched_callback();
         }
     }
+    (void)missed_ack_take(); // Only count the new parent
     parent_check_schedule(PARENT_CHECK_SCANS, PARENT_CHECK_DELAY_MS);
 }
 #endif
