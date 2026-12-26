@@ -80,6 +80,12 @@ static int cmd_parent_lost(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_parent_switched(int argc, char **argv) {
+    stub_zigbee_parent_switched();
+    io_res_ok("parent_switched");
+    return 0;
+}
+
 static int cmd_quit(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -401,6 +407,7 @@ static const SimpleReplCommand kCmds[] = {
     { "step_time",           cmd_step_time           },
     { "set_battery_voltage", cmd_set_battery_voltage },
     { "parent_lost",         cmd_parent_lost         },
+    { "parent_switched",     cmd_parent_switched     },
     { "q",                   cmd_quit                },
     { "quit",                cmd_quit                },
 };

@@ -99,6 +99,10 @@ static void on_parent_lost(void) {
     diagnostics_sample_supply();
 }
 
+static void on_parent_switched(void) {
+    increment(&diagnostics.parent_switch_count);
+}
+
 static void tick(void *arg) {
     (void)arg;
     update_times();
@@ -170,6 +174,7 @@ void diagnostics_init(void) {
     initialized = true;
 
     hal_zigbee_register_on_parent_lost_callback(on_parent_lost);
+    hal_zigbee_register_on_parent_switched_callback(on_parent_switched);
     hal_zigbee_register_on_poll_callback(diagnostics_sample_supply);
     diagnostics_on_relay_change();
     diagnostics_sample_supply();

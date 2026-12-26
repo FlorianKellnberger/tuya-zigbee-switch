@@ -97,6 +97,17 @@ typedef void (*hal_parent_lost_callback_t)(void);
 void hal_zigbee_register_on_parent_lost_callback(
     hal_parent_lost_callback_t callback);
 
+/** Function called when an end device moved to a stronger parent on its own */
+typedef void (*hal_parent_switched_callback_t)(void);
+
+/**
+ * Register callback for moves to a stronger parent. Not called for a parent
+ * loss or for a rejoin requested with hal_zigbee_rejoin().
+ * Only called on Silabs end devices.
+ */
+void hal_zigbee_register_on_parent_switched_callback(
+    hal_parent_switched_callback_t callback);
+
 /** Function called from time to time right after radio activity */
 typedef void (*hal_poll_callback_t)(void);
 

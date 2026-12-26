@@ -56,6 +56,7 @@
 #define ZCL_ATTR_BASIC_SUPPLY_VOLTAGE             0xff0c
 #define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF       0xff0d
 #define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON        0xff0e
+#define ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT        0xff0f
 
 // Power Configuration cluster
 

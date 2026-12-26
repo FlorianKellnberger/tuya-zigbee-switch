@@ -514,6 +514,7 @@ const definitions = [
             romasku.resetReason("reset_reason", "{{first_endpoint}}"),
             romasku.diagnosticNumber("reboot_count", "{{first_endpoint}}", 0xff06, 0x21, undefined, "Number of starts since this counter was introduced or since the last factory reset"),
             romasku.diagnosticNumber("parent_loss_count", "{{first_endpoint}}", 0xff07, 0x21, undefined, "How often the radio connection to the parent (router) was lost since the last start"),
+            romasku.diagnosticNumber("parent_switch_count", "{{first_endpoint}}", 0xff0f, 0x21, undefined, "How often the device moved to a stronger parent (router) on its own since the last start, always 0 on Telink"),
             romasku.diagnosticNumber("uptime", "{{first_endpoint}}", 0xff0a, 0x23, "min", "Time since the last start"),
             {% if device.relayNames or device.coverNames %}
             romasku.diagnosticNumber("reboot_count_relay_on", "{{first_endpoint}}", 0xff08, 0x21, undefined, "Part of reboot_count where a relay was on right before the restart"),
