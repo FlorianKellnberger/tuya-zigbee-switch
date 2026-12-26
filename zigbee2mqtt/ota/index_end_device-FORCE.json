@@ -1184,13 +1184,13 @@
     ]
   },
   {
-    "fileName": "tlc_switch-1.1.6-8ad8509f-forced.zigbee",
+    "fileName": "tlc_switch-1.1.6-fd546bf8-forced.zigbee",
     "fileVersion": 4294967295,
-    "fileSize": 180490,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0011_END_DEVICE/tlc_switch-1.1.6-8ad8509f-forced.zigbee",
+    "fileSize": 180730,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0011_END_DEVICE/tlc_switch-1.1.6-fd546bf8-forced.zigbee",
     "imageType": 45589,
     "manufacturerCode": 4169,
-    "sha512": "799e5216f6a52e2d7cb52f7796822cef841e50dcc7e804d0f1e302549475228598281c7b6ff317e234b9fcc5687f42cce8fe2e65e917f0ab96710cffc4f5eee6",
+    "sha512": "61dbd771c94c946daa1f62762f06f6cc1449f65495ded342bb84a0472aadead9d06ec2f8afca54591073e8dc8b5ae90f59f6d737f5daafffac60a5655be72fc2",
     "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZ3000_ilauzyjm",
@@ -1198,13 +1198,13 @@
     ]
   },
   {
-    "fileName": "tlc_switch-1.1.6-8ad8509f-forced.zigbee",
+    "fileName": "tlc_switch-1.1.6-fd546bf8-forced.zigbee",
     "fileVersion": 4294967295,
-    "fileSize": 180542,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-8ad8509f-forced.zigbee",
+    "fileSize": 180754,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-fd546bf8-forced.zigbee",
     "imageType": 45589,
     "manufacturerCode": 4169,
-    "sha512": "5f1f0ffaa79755c22a9f46fdd187bbe47382560a404b1b95b95e18580efca9293745cf5d441a9aa2b316aa66cf8fcdc9ff4761c2236f3fc4ac64e8e6f2cbc893",
+    "sha512": "2d58b9ca2e9672250b07d47cf914832348f78c2218e4f9fbcb6f685c77322cb2fbd217ac4c805370d3b66a22256e3ab3bcb0f608729af59545cefec2068f3856",
     "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "manufacturerName": [
       "_TZ3000_rbl8c85w",
