@@ -1170,34 +1170,6 @@
     ]
   },
   {
-    "fileName": "tlc_switch-1.1.6-6ef3673a-forced.zigbee",
-    "fileVersion": 4294967295,
-    "fileSize": 180190,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0011_END_DEVICE/tlc_switch-1.1.6-6ef3673a-forced.zigbee",
-    "imageType": 45589,
-    "manufacturerCode": 4169,
-    "sha512": "235f127704359983e7d928ae4581328e843e2db8b9dfbe3ef62805d702d2a0f778c329525ca2b7cc3488e704612a235ffbe9bd2008377cb5ad0fc5b131e62eab",
-    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_ilauzyjm",
-      "ilauzyjm"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.6-6ef3673a-forced.zigbee",
-    "fileVersion": 4294967295,
-    "fileSize": 180194,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-6ef3673a-forced.zigbee",
-    "imageType": 45589,
-    "manufacturerCode": 4169,
-    "sha512": "85aca7c5e29c46935a72c221099c2c264bf0efcc3096706ea1b34608fcfc375440ed3dfcc42d85d170a3e52568c627cdedc258028800d0737602c56171b4e026",
-    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_rbl8c85w",
-      "rbl8c85w"
-    ]
-  },
-  {
     "fileName": "tlc_switch-1.1.6-ae042358-forced.zigbee",
     "fileVersion": 4294967295,
     "fileSize": 180170,
@@ -1209,6 +1181,34 @@
     "manufacturerName": [
       "_TZ3000_axpdxqgu",
       "axpdxqgu"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-f4b64bb6-forced.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 180314,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0011_END_DEVICE/tlc_switch-1.1.6-f4b64bb6-forced.zigbee",
+    "imageType": 45589,
+    "manufacturerCode": 4169,
+    "sha512": "2a0d16cd2d258b19969c2c7be2ebe7ec7ebf0b7989c0896a1fc6d44690f8195ad69f524adeed3e2e5bfa214dda80217318c2110c04d0e46608b1dc13337777c9",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_ilauzyjm",
+      "ilauzyjm"
+    ]
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-f4b64bb6-forced.zigbee",
+    "fileVersion": 4294967295,
+    "fileSize": 180342,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/SWITCH_ZEMISMART_2_TS0012_END_DEVICE/tlc_switch-1.1.6-f4b64bb6-forced.zigbee",
+    "imageType": 45589,
+    "manufacturerCode": 4169,
+    "sha512": "1e2f1d838fcede813553ecb327cf833c0ec65f4de368d803b08873eccf765fe209e37fb591fef14bdf1eb35d756aa3cbec2998d74af06ca09db33bb922a3ac9b",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_rbl8c85w",
+      "rbl8c85w"
     ]
   }
 ]
