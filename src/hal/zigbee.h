@@ -114,6 +114,7 @@ typedef struct {
     int8_t   parent_rssi; // dBm, HAL_NO_RSSI = parent did not answer
     int8_t   best_rssi;   // Best other router in dBm, HAL_NO_RSSI = none heard
     uint16_t best_router; // Its short address, 0xffff = none heard
+    int8_t   tx_power;    // Transmit power of this device in dBm
 } hal_parent_check_result_t;
 
 #define HAL_NO_RSSI    INT8_MIN
