@@ -38,7 +38,7 @@ from tests.zcl_consts import (
     ZCL_CMD_WINDOW_COVERING_UP_OPEN,
 )
 
-DEBOUNCE_MS = 50  # Must match DEBOUNCE_DELAY_MS in button.h
+DEBOUNCE_MS = 30  # Must match DEBOUNCE_DELAY_MS in button.h
 MINIMUM_SWITCH_TIME_MS = 200
 
 

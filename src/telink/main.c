@@ -105,6 +105,7 @@ int real_main(startup_state_e state) {
                 }
                 drv_pm_sleep(PM_SLEEP_MODE_SUSPEND,
                              PM_WAKEUP_SRC_PAD | PM_WAKEUP_SRC_TIMER, sleepDuration);
+                telink_gpio_check_after_suspend();
             }
         }
 #endif

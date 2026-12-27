@@ -29,3 +29,4 @@ void telink_gpio_hal_setup_wake_ups();
 void telink_gpio_reinit_after_deep_retention();
 void telink_gpio_to_pull_for_deep_retention();
 void telink_gpio_reinit_interrupts();
+void telink_gpio_check_after_suspend(void);
