@@ -158,7 +158,11 @@ static void increment_saved(uint8_t item, uint16_t *counter) {
 }
 
 void diagnostics_init(void) {
+    hal_hang_info_t hang = hal_system_get_hang_info();
+
     diagnostics.reset_reason          = hal_system_get_reset_reason();
+    diagnostics.hang_address          = hang.address;
+    diagnostics.hang_caller           = hang.caller;
     diagnostics.reboot_count          = load_counter(NV_ITEM_REBOOT_COUNT);
     diagnostics.reboot_count_relay_on =
         load_counter(NV_ITEM_REBOOT_COUNT_RELAY_ON);

@@ -10,6 +10,8 @@ from tests.zcl_consts import (
     ZCL_ATTR_BASIC_DATE_CODE,
     ZCL_ATTR_BASIC_DEVICE_CONFIG,
     ZCL_ATTR_BASIC_HW_VER,
+    ZCL_ATTR_BASIC_HANG_ADDRESS,
+    ZCL_ATTR_BASIC_HANG_CALLER,
     ZCL_ATTR_BASIC_MFR_NAME,
     ZCL_ATTR_BASIC_MODEL_ID,
     ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT,
@@ -203,6 +205,20 @@ def test_reset_reason(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STUB_RESET_REASON", "2")
     with StubProc(device_config="A;B;SA0u;RB1;") as proc:
         assert _read_basic(Device(proc), ZCL_ATTR_BASIC_RESET_REASON) == "2"
+
+
+def test_hang_info(monkeypatch: pytest.MonkeyPatch) -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        assert _read_basic(device, ZCL_ATTR_BASIC_HANG_ADDRESS) == "0"
+        assert _read_basic(device, ZCL_ATTR_BASIC_HANG_CALLER) == "0"
+
+    monkeypatch.setenv("STUB_HANG_ADDRESS", "0xb564")
+    monkeypatch.setenv("STUB_HANG_CALLER", "0x5f95")
+    with StubProc(device_config="A;B;LC1;SA0u;RB1;") as proc:
+        device = Device(proc)
+        assert int(_read_basic(device, ZCL_ATTR_BASIC_HANG_ADDRESS)) == 0xB564
+        assert int(_read_basic(device, ZCL_ATTR_BASIC_HANG_CALLER)) == 0x5F95
 
 
 def test_parent_loss_count_starts_at_zero_after_reboot() -> None:

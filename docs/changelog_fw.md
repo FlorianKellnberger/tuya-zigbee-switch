@@ -22,12 +22,13 @@ Please describe what you are working on, under ## Upcoming
 - Silabs end devices: parent check. The SDK picks the parent from a single beacon request, so one lost answer could leave the device on a much weaker router, and it never looked again.
   Now the device measures its parent and all other routers in range 4 times ~10 s after each (re)connect, then once every 5 min (battery devices: every hour), and moves if another router is at least 10 dB stronger.
   A better router found by the regular check is confirmed with 3 more measurements first. If 3 moves in a row do not reach it, the device keeps its parent for 6 h.
-- Silabs end devices: leave a parent that hardly hears the device, even if its signal is the strongest. If `missed_ack` is 15 % or more in 3 checks in a row (~15 min), the device moves to the best other router with at least -75 dBm.
-  The old parent is left out for 24 h, unless the new one is no better. At most 3 such moves in 24 h.
+- Silabs end devices: leave a parent that hardly hears the device, even if its signal is the strongest. If the average `missed_ack` of the last 3 checks (~15 min) is 15 % or more, the device tries the best other router with at least -75 dBm.
+  Every router gets one try, also one that was added later. A router that turned out bad is left out for 24 h. If all of them are bad, the device goes back to the best one, at most twice in 24 h.
 - Silabs: transmit with 11 dBm like the stock Tuya firmware instead of 3 dBm (SDK default). Routers now hear the device about 8 dB better. Devices that are already joined use it after the update, without pairing again.
 - Silabs EFR32MG21: tune the 38.4 MHz crystal (CTUNE) to 160 like the stock Tuya firmware instead of 140 (SDK default), so the radio is closer to its nominal frequency. Modules with a factory calibration keep their own value.
-- Diagnostics, read only on the Basic cluster (0xff05-0xff15), to tell a power problem from a radio problem. Only sent when read, never reported:
+- Diagnostics, read only on the Basic cluster (0xff05-0xff17), to tell a power problem from a radio problem. Only sent when read, never reported:
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
+  - `hang_address`, `hang_caller` (Silabs only): after a watchdog restart, the program address where the firmware hung and where that code was called from
   - `parent_loss_count`, `parent_loss_count_relay_on`, `uptime`, `relay_on_time` (since the last start)
   - `parent_switch_count` (Silabs end devices only, since the last start): moves to a better router found by the parent check
   - `parent_check_count`, `parent_rssi`, `best_router_rssi`, `best_router`, `tx_power` (Silabs end devices only): what the last parent check measured, so it shows why a device stays or moves

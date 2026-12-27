@@ -154,14 +154,18 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_READONLY, diagnostics.tx_power);
     SETUP_ATTR(31, ZCL_ATTR_BASIC_MISSED_ACK, ZCL_DATA_TYPE_UINT8,
                ATTR_READONLY, diagnostics.missed_ack);
+    SETUP_ATTR(32, ZCL_ATTR_BASIC_HANG_ADDRESS, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.hang_address);
+    SETUP_ATTR(33, ZCL_ATTR_BASIC_HANG_CALLER, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.hang_caller);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(32, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(34, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 33 : 32;
+        network_indicator.has_dedicated_led ? 35 : 34;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;
