@@ -425,11 +425,11 @@ void hal_zigbee_rejoin() {
 //
 // A strong parent can still be a bad one: it may hardly hear this device. Then
 // many transmissions are not acknowledged, no matter how strong its signal is.
-// If the average of the last checks is too high, remember the parent as bad for
-// a day and try the strongest other router that is not known as bad. So every
-// router gets one try, also one that is new in the network. If all of them are
-// bad, go back to the best of them. The stack would pick the strongest router
-// again, so beacons of the bad ones are dropped during the rejoin.
+// If that lasts for an hour, remember the parent as bad for some hours (a day if
+// it happens again) and try the strongest other router that is not known as bad.
+// So every router gets one try, also one that is new in the network. If all of
+// them are bad, go back to the best of them. The stack would pick the strongest
+// router again, so beacons of the bad ones are dropped during the rejoin.
 #define PARENT_CHECK_DELAY_MS               10000
 #define PARENT_CHECK_JITTER_MS              5000 // Not all devices at the same time
 #define PARENT_CHECK_INTERVAL_MS            (5UL * 60 * 1000)
@@ -445,11 +445,15 @@ void hal_zigbee_rejoin() {
 #define NO_RSSI                             HAL_NO_RSSI
 #define NO_SENDER                           0xFFFF
 #define MISSED_ACK_LIMIT                    15 // %, average of ...
-#define MISSED_ACK_CHECKS                   3  // ... this many checks
+#define MISSED_ACK_CHECKS                   12 // ... this many checks (1 h)
+#define MISSED_ACK_TRY_CHECKS               3  // Enough after find_new_parent
+#define MISSED_ACK_CALM                     10 // %, a check below is a good one
+#define MISSED_ACK_MAX_CALM_CHECKS          2  // More: the parent itself is good
 #define MISSED_ACK_MIN_RSSI                 (-75) // Of the router to move to
 #define MISSED_ACK_MIN_GAIN                 5  // %, to go back to a bad router
 #define MISSED_ACK_MAX_RETURNS              2  // To a bad router, per period
 #define MISSED_ACK_PERIOD_MS                (24UL * 60 * 60 * 1000)
+#define MISSED_ACK_RETRY_MS                 (3UL * 60 * 60 * 1000)
 #define MISSED_ACK_REJOIN_MS                3000 // Longer than the rejoin scan
 #define MAX_BAD_ROUTERS                     6
 
@@ -458,6 +462,7 @@ typedef struct {
     uint16_t id;
     uint8_t  missed_ack; // %
     int8_t   rssi;       // In the last parent check
+    bool     confirmed;  // Not only once: left out for the whole period
     uint32_t since_ms;
 } bad_router_t;
 
@@ -494,6 +499,15 @@ static bad_router_t *find_bad_router(uint16_t id) {
     return NULL;
 }
 
+// Heavy traffic (e.g. updates of other devices) makes every router look bad. So
+// a router that was bad once is only left out for some hours, then the signal
+// decides again. If it is bad again, it is left out for the whole period.
+static bool is_left_out(const bad_router_t *router) {
+    return router != NULL &&
+           (router->confirmed ||
+            hal_millis() - router->since_ms < MISSED_ACK_RETRY_MS);
+}
+
 static void forget_bad_router(bad_router_t *router) {
     *router = bad_routers[--bad_routers_cnt]; // The order does not matter
 }
@@ -522,7 +536,7 @@ sl_zigbee_packet_action_t sli_zigbee_dispatch_packet_handoff_incoming_callback(
         // next attempt of the stack must be able to use the bad ones again
         if (move_target != NO_SENDER &&
             parent_check_sender != move_target &&
-            find_bad_router(parent_check_sender) != NULL &&
+            is_left_out(find_bad_router(parent_check_sender)) &&
             hal_millis() - move_ms < MISSED_ACK_REJOIN_MS) {
             return SL_ZIGBEE_DROP_PACKET;
         }
@@ -574,7 +588,7 @@ static void parent_check_scan_handler(
             if (results->rssi > parent_check_parent_rssi) {
                 parent_check_parent_rssi = results->rssi;
             }
-        } else if ((bad_router = find_bad_router(sender)) != NULL) {
+        } else if (is_left_out(bad_router = find_bad_router(sender))) {
             if (results->rssi > bad_router->rssi) {
                 bad_router->rssi = results->rssi;
             }
@@ -621,7 +635,7 @@ static void parent_check_move(uint16_t target) {
 }
 
 // Remembers the parent as bad. Returns false if there is no room for it.
-static bool remember_bad_parent(uint8_t missed_ack) {
+static bool remember_bad_parent(uint8_t missed_ack, bool confirmed) {
     uint16_t      parent = sl_zigbee_get_parent_id();
     bad_router_t *router = find_bad_router(parent);
 
@@ -629,9 +643,13 @@ static bool remember_bad_parent(uint8_t missed_ack) {
         if (bad_routers_cnt >= MAX_BAD_ROUTERS) {
             return false;
         }
-        router       = &bad_routers[bad_routers_cnt++];
-        router->id   = parent;
-        router->rssi = NO_RSSI;
+        router            = &bad_routers[bad_routers_cnt++];
+        router->id        = parent;
+        router->rssi      = NO_RSSI;
+        router->confirmed = confirmed;
+    } else if (confirmed ||
+               hal_millis() - router->since_ms >= MISSED_ACK_RETRY_MS) {
+        router->confirmed = true; // Bad again hours later
     }
     router->missed_ack = missed_ack;
     router->since_ms   = hal_millis();
@@ -679,6 +697,19 @@ static uint8_t missed_ack_average(void) {
     return sum / count;
 }
 
+// Heavy traffic for a while also raises the average. A bad parent is bad in
+// nearly every check.
+static bool missed_ack_often_calm(void) {
+    int calm = 0;
+
+    for (int i = 0; i < MISSED_ACK_CHECKS; i++) {
+        if (missed_ack_values[i] < MISSED_ACK_CALM) {
+            calm++;
+        }
+    }
+    return calm > MISSED_ACK_MAX_CALM_CHECKS;
+}
+
 // Returns true if the device leaves a parent that hardly hears it
 static bool missed_ack_check(uint8_t missed_ack) {
     uint32_t now = hal_millis();
@@ -698,7 +729,8 @@ static bool missed_ack_check(uint8_t missed_ack) {
 
     // A single check says little, the values go up and down
     missed_ack_add(missed_ack);
-    if (missed_ack_count < MISSED_ACK_CHECKS) {
+    if (missed_ack_count <
+        (find_parent_trying ? MISSED_ACK_TRY_CHECKS : MISSED_ACK_CHECKS)) {
         return false;
     }
     uint8_t average = missed_ack_average();
@@ -708,7 +740,7 @@ static bool missed_ack_check(uint8_t missed_ack) {
             // Good, but the parent before the user's search may be better
             uint16_t better = best_bad_router(average);
             find_parent_trying = false;
-            if (better != NO_SENDER && remember_bad_parent(average)) {
+            if (better != NO_SENDER && remember_bad_parent(average, true)) {
                 printf("Previous parent was better, moving\r\n");
                 parent_check_move(better);
                 return true;
@@ -720,7 +752,10 @@ static bool missed_ack_check(uint8_t missed_ack) {
         }
         return false;
     }
-    if (!remember_bad_parent(average)) {
+    if (!find_parent_trying && missed_ack_often_calm()) {
+        return false;
+    }
+    if (!remember_bad_parent(average, find_parent_trying)) {
         find_parent_trying = false;
         return false;
     }
@@ -776,9 +811,9 @@ static void find_parent_move(uint8_t missed_ack) {
 
     // Keep the known value if the current one is not known yet
     if (average != HAL_NO_MISSED_ACK || parent == NULL) {
-        if (!remember_bad_parent(average)) {
+        if (!remember_bad_parent(average, true)) {
             bad_routers_cnt = 0; // All places used, start again
-            (void)remember_bad_parent(average);
+            (void)remember_bad_parent(average, true);
         }
     }
 
