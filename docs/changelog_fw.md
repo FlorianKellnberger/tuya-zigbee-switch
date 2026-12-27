@@ -46,6 +46,8 @@ Please describe what you are working on, under ## Upcoming
   - Silabs end devices gave up on their parent after only 3 unanswered polls (~0.3 s) and rejoined. Now 8 polls, 250 ms apart (~2 s), like the Tuya stock firmware
   - Silabs timing (button long press, poll control, ...) broke after ~36 h uptime, when the 32-bit sleeptimer tick wrapped
   - Telink: the time jumped back to 0 every ~268 s. A button press at that moment could be detected as a long press or trigger the hold-to-reset, and `uptime` was far too high
+  - Very short button presses were ignored: a press now counts after 30 ms instead of 50 ms (`D<N>` in the device config still overrides it)
+  - Telink mains end devices: read the buttons after every wake-up, a press during sleep could be missed if the chip lost the interrupt
   - Silabs: a device config with more clusters/attributes than the endpoint buffers hold overwrote memory, it is now refused
 
 ## 1.1.3

@@ -27,6 +27,10 @@ typedef struct {
 static gpio_callback_info_t gpio_callbacks[MAX_GPIO_CALLBACKS];
 static hal_task_t           gpio_dispatch_task;
 
+// Pins with a callback, and the levels the interrupt edges are armed for
+static uint32_t armed_pin_mask = 0;
+static uint32_t armed_state    = 0;
+
 static void disable_all_gpio_irqs() {
     for (gpio_callback_info_t *info = gpio_callbacks;
          info < gpio_callbacks + MAX_GPIO_CALLBACKS; info++) {
@@ -75,6 +79,9 @@ static void ensure_valid_edges() {
         current_state &= used_pin_mask;
         tries++;
     } while (current_state != prev_state && tries < MAX_REARM_TRIES);
+
+    armed_pin_mask = used_pin_mask;
+    armed_state    = prev_state;
 }
 
 static void gpio_dispatch_handler(void *arg) {
@@ -176,6 +183,22 @@ void telink_gpio_reinit_interrupts(void) {
     is_isr_initialized = false;
     init_isr();
     gpio_dispatch_handler(NULL); // Trigger all, as we may slept through gpio change
+}
+
+// The pins wake the chip from suspend by level, but the edge that should trigger
+// the interrupt may be lost while it sleeps. Then the press would be missed, so
+// compare the levels and handle a difference like an interrupt.
+void telink_gpio_check_after_suspend(void) {
+    uint32_t state = 0;
+
+    drv_gpio_read_all((uint8_t *)&state);
+
+    u32 irq = drv_disable_irq();
+    if ((state & armed_pin_mask) != armed_state &&
+        gpio_dispatch_task.platform_struct.ev_timer_handle == NULL) {
+        gpio_isr_callback();
+    }
+    drv_restore_irq(irq);
 }
 
 void telink_gpio_hal_setup_wake_ups() {
