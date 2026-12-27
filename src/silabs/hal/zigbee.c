@@ -425,9 +425,11 @@ void hal_zigbee_rejoin() {
 //
 // A strong parent can still be a bad one: it may hardly hear this device. Then
 // many transmissions are not acknowledged, no matter how strong its signal is.
-// If that lasts for several checks, move to the strongest other router. The
-// stack would pick the old parent again, so its beacons are dropped during the
-// rejoin, and it is no candidate for a day unless the new parent is no better.
+// If the average of the last checks is too high, remember the parent as bad for
+// a day and try the strongest other router that is not known as bad. So every
+// router gets one try, also one that is new in the network. If all of them are
+// bad, go back to the best of them. The stack would pick the strongest router
+// again, so beacons of the bad ones are dropped during the rejoin.
 #define PARENT_CHECK_DELAY_MS               10000
 #define PARENT_CHECK_JITTER_MS              5000 // Not all devices at the same time
 #define PARENT_CHECK_INTERVAL_MS            (5UL * 60 * 1000)
@@ -442,12 +444,22 @@ void hal_zigbee_rejoin() {
 #define PARENT_CHECK_PAUSE_MS               (6UL * 60 * 60 * 1000) // ... for this long
 #define NO_RSSI                             HAL_NO_RSSI
 #define NO_SENDER                           0xFFFF
-#define MISSED_ACK_LIMIT                    15 // %
-#define MISSED_ACK_CHECKS                   3  // In a row
+#define MISSED_ACK_LIMIT                    15 // %, average of ...
+#define MISSED_ACK_CHECKS                   3  // ... this many checks
 #define MISSED_ACK_MIN_RSSI                 (-75) // Of the router to move to
-#define MISSED_ACK_MAX_MOVES                3  // Within MISSED_ACK_PERIOD_MS
+#define MISSED_ACK_MIN_GAIN                 5  // %, to go back to a bad router
+#define MISSED_ACK_MAX_RETURNS              2  // To a bad router, per period
 #define MISSED_ACK_PERIOD_MS                (24UL * 60 * 60 * 1000)
 #define MISSED_ACK_REJOIN_MS                3000 // Longer than the rejoin scan
+#define MAX_BAD_ROUTERS                     6
+
+// Routers that hardly heard this device when they were its parent
+typedef struct {
+    uint16_t id;
+    uint8_t  missed_ack; // %
+    int8_t   rssi;       // In the last parent check
+    uint32_t since_ms;
+} bad_router_t;
 
 static hal_task_t parent_check_task;
 static uint8_t    parent_check_scans_left  = 0;
@@ -462,14 +474,27 @@ static uint16_t   parent_check_count       = 0;
 static uint32_t   parent_check_scan_ms     = 0;
 static bool       parent_check_moving      = false;
 static uint16_t   parent_check_old_parent  = 0;
-static uint8_t    missed_ack_bad_checks    = 0;
-static uint8_t    missed_ack_moves         = 0; // In the current period
-static uint32_t   missed_ack_period_ms     = 0; // Start of the period
-static bool       missed_ack_went_back     = false; // In the current period
-static uint16_t   avoided_router           = NO_SENDER; // Hardly hears us
-static uint8_t    avoided_missed_ack       = 0;
-static uint32_t   avoided_since_ms         = 0;
-static bool       avoided_drop_beacons     = false;
+static uint8_t      missed_ack_values[MISSED_ACK_CHECKS]; // Of the last checks
+static uint8_t      missed_ack_count     = 0;
+static uint8_t      missed_ack_returns   = 0; // In the current period
+static uint32_t     missed_ack_period_ms = 0; // Start of the period
+static uint16_t     move_target          = NO_SENDER; // Set during a move
+static uint32_t     move_ms              = 0;
+static bad_router_t bad_routers[MAX_BAD_ROUTERS];
+static uint8_t      bad_routers_cnt      = 0;
+
+static bad_router_t *find_bad_router(uint16_t id) {
+    for (int i = 0; i < bad_routers_cnt; i++) {
+        if (bad_routers[i].id == id) {
+            return &bad_routers[i];
+        }
+    }
+    return NULL;
+}
+
+static void forget_bad_router(bad_router_t *router) {
+    *router = bad_routers[--bad_routers_cnt]; // The order does not matter
+}
 
 // Called by the SDK before deep sleep (EM2). Keep the receiver on during a scan.
 bool sl_zigbee_af_idle_sleep_ok_to_sleep_cb(uint32_t duration_ms) {
@@ -492,9 +517,11 @@ sl_zigbee_packet_action_t sli_zigbee_dispatch_packet_handoff_incoming_callback(
     if (packet_type == SL_ZIGBEE_ZIGBEE_PACKET_TYPE_BEACON && data != NULL) {
         parent_check_sender = ((sl_zigbee_beacon_data_t *)data)->sender;
         // Only for a short time: if no other router takes this device, the
-        // next attempt of the stack must be able to use the old parent again
-        if (avoided_drop_beacons && parent_check_sender == avoided_router &&
-            hal_millis() - avoided_since_ms < MISSED_ACK_REJOIN_MS) {
+        // next attempt of the stack must be able to use the bad ones again
+        if (move_target != NO_SENDER &&
+            parent_check_sender != move_target &&
+            find_bad_router(parent_check_sender) != NULL &&
+            hal_millis() - move_ms < MISSED_ACK_REJOIN_MS) {
             return SL_ZIGBEE_DROP_PACKET;
         }
     }
@@ -507,6 +534,9 @@ static void parent_check_schedule(uint8_t scans, uint32_t delay_ms) {
     parent_check_parent_rssi = NO_RSSI;
     parent_check_best_rssi   = NO_RSSI;
     parent_check_best_id     = NO_SENDER;
+    for (int i = 0; i < bad_routers_cnt; i++) {
+        bad_routers[i].rssi = NO_RSSI;
+    }
     hal_tasks_schedule(&parent_check_task,
                        delay_ms + sl_zigbee_get_pseudo_random_number() %
                        PARENT_CHECK_JITTER_MS);
@@ -526,6 +556,7 @@ static void parent_check_scan_handler(
     if (!sl_zigbee_af_scan_dispatch_scan_results_are_complete(results)) {
         uint8_t  own_pan_id[EXTENDED_PAN_ID_SIZE];
         uint16_t sender = parent_check_sender;
+        bad_router_t *bad_router;
 
         parent_check_sender = NO_SENDER;
         sl_zigbee_get_extended_pan_id(own_pan_id);
@@ -538,8 +569,11 @@ static void parent_check_scan_handler(
             if (results->rssi > parent_check_parent_rssi) {
                 parent_check_parent_rssi = results->rssi;
             }
-        } else if ((avoided_router == NO_SENDER || sender != avoided_router) &&
-                   results->rssi > parent_check_best_rssi) {
+        } else if ((bad_router = find_bad_router(sender)) != NULL) {
+            if (results->rssi > bad_router->rssi) {
+                bad_router->rssi = results->rssi;
+            }
+        } else if (results->rssi > parent_check_best_rssi) {
             parent_check_best_rssi = results->rssi;
             parent_check_best_id   = sender;
         }
@@ -573,62 +607,107 @@ static bool parent_check_found_better(void) {
            parent_check_best_rssi - parent_rssi >= PARENT_CHECK_MIN_GAIN_DB;
 }
 
-static void parent_check_move(void) {
+static void parent_check_move(uint16_t target) {
+    move_target             = target;
+    move_ms                 = hal_millis();
     parent_check_moving     = true;
     parent_check_old_parent = sl_zigbee_get_parent_id();
     hal_zigbee_rejoin(); // Checked again once connected
+}
+
+// Remembers the parent as bad. Returns false if there is no room for it.
+static bool remember_bad_parent(uint8_t missed_ack) {
+    uint16_t      parent = sl_zigbee_get_parent_id();
+    bad_router_t *router = find_bad_router(parent);
+
+    if (router == NULL) {
+        if (bad_routers_cnt >= MAX_BAD_ROUTERS) {
+            return false;
+        }
+        router       = &bad_routers[bad_routers_cnt++];
+        router->id   = parent;
+        router->rssi = NO_RSSI;
+    }
+    router->missed_ack = missed_ack;
+    router->since_ms   = hal_millis();
+    return true;
+}
+
+// The bad router to go back to, NO_SENDER if none was clearly better
+static uint16_t best_bad_router(uint8_t missed_ack) {
+    uint16_t parent = sl_zigbee_get_parent_id();
+    uint16_t id     = NO_SENDER;
+    uint8_t  best   = 0;
+
+    for (int i = 0; i < bad_routers_cnt; i++) {
+        bad_router_t *router = &bad_routers[i];
+        if (router->id != parent && router->rssi >= MISSED_ACK_MIN_RSSI &&
+            router->missed_ack + MISSED_ACK_MIN_GAIN <= missed_ack) {
+            if (id == NO_SENDER || router->missed_ack < best) {
+                id   = router->id;
+                best = router->missed_ack;
+            }
+        }
+    }
+    return id;
 }
 
 // Returns true if the device leaves a parent that hardly hears it
 static bool missed_ack_check(uint8_t missed_ack) {
     uint32_t now = hal_millis();
 
-    if (avoided_router != NO_SENDER &&
-        now - avoided_since_ms >= MISSED_ACK_PERIOD_MS) {
-        avoided_router = NO_SENDER; // Things may have changed
+    for (int i = bad_routers_cnt - 1; i >= 0; i--) {
+        if (now - bad_routers[i].since_ms >= MISSED_ACK_PERIOD_MS) {
+            forget_bad_router(&bad_routers[i]); // Things may have changed
+        }
     }
     if (now - missed_ack_period_ms >= MISSED_ACK_PERIOD_MS) {
         missed_ack_period_ms = now;
-        missed_ack_moves     = 0;
-        missed_ack_went_back = false;
+        missed_ack_returns   = 0;
     }
     if (!missed_ack_reliable) {
         return false;
     }
-    if (missed_ack < MISSED_ACK_LIMIT) {
-        missed_ack_bad_checks = 0;
+
+    // A single check says little, the values go up and down
+    missed_ack_values[missed_ack_count++ % MISSED_ACK_CHECKS] = missed_ack;
+    if (missed_ack_count < MISSED_ACK_CHECKS) {
         return false;
     }
-    if (missed_ack_bad_checks < MISSED_ACK_CHECKS) {
-        missed_ack_bad_checks++;
+    if (missed_ack_count == 2 * MISSED_ACK_CHECKS) {
+        missed_ack_count = MISSED_ACK_CHECKS; // Same place, but no overflow
     }
-    if (missed_ack_bad_checks < MISSED_ACK_CHECKS) {
+    uint16_t sum = 0;
+    for (int i = 0; i < MISSED_ACK_CHECKS; i++) {
+        sum += missed_ack_values[i];
+    }
+    uint8_t average = sum / MISSED_ACK_CHECKS;
+
+    if (average < MISSED_ACK_LIMIT) {
+        bad_router_t *parent = find_bad_router(sl_zigbee_get_parent_id());
+        if (parent != NULL) {
+            forget_bad_router(parent);
+        }
+        return false;
+    }
+    if (!remember_bad_parent(average)) {
         return false;
     }
 
-    uint16_t parent = sl_zigbee_get_parent_id();
-    if (avoided_router != NO_SENDER && avoided_router != parent &&
-        missed_ack >= avoided_missed_ack && !missed_ack_went_back) {
-        // The move did not help. Avoid this parent instead, so the next check
-        // can go back to the old one. Only once, or it would go back and forth.
-        missed_ack_went_back = true;
-        missed_ack_moves     = MISSED_ACK_MAX_MOVES - 1;
-        avoided_router       = parent;
-        avoided_missed_ack   = missed_ack;
-        avoided_since_ms     = now;
+    uint16_t target = NO_SENDER;
+    if (parent_check_best_rssi >= MISSED_ACK_MIN_RSSI) {
+        target = parent_check_best_id;
+    } else if (missed_ack_returns < MISSED_ACK_MAX_RETURNS) {
+        target = best_bad_router(average);
+        if (target != NO_SENDER) {
+            missed_ack_returns++;
+        }
+    }
+    if (target == NO_SENDER) {
         return false;
     }
-    if (parent_check_best_rssi < MISSED_ACK_MIN_RSSI ||
-        missed_ack_moves >= MISSED_ACK_MAX_MOVES) {
-        return false;
-    }
-    printf("Parent misses %d %%, moving\r\n", missed_ack);
-    missed_ack_moves++;
-    avoided_router       = parent;
-    avoided_missed_ack   = missed_ack;
-    avoided_since_ms     = now;
-    avoided_drop_beacons = true;
-    parent_check_move();
+    printf("Parent misses %d %%, moving\r\n", average);
+    parent_check_move(target);
     return true;
 }
 
@@ -704,7 +783,7 @@ static void parent_check_handler(void *arg) {
     parent_check_rejoins++;
     printf("Better parent: %d dBm, current: %d dBm\r\n",
            parent_check_best_rssi, parent_check_parent_rssi);
-    parent_check_move();
+    parent_check_move(parent_check_best_id);
 }
 
 static void parent_check_start(void) {
@@ -723,11 +802,8 @@ static void parent_check_start(void) {
             parent_switched_callback();
         }
     }
-    avoided_drop_beacons = false;
-    if (avoided_router == sl_zigbee_get_parent_id()) {
-        avoided_router = NO_SENDER; // Back on it, so it was the only choice
-    }
-    missed_ack_bad_checks = 0;
+    move_target      = NO_SENDER;
+    missed_ack_count = 0;
     (void)missed_ack_take(); // Only count the new parent
     parent_check_schedule(PARENT_CHECK_SCANS, PARENT_CHECK_DELAY_MS);
 }
