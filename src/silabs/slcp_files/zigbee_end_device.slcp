@@ -17,8 +17,10 @@ source:
 - {path: ../../silabs/hal/timer.c}
 - {path: ../../silabs/hal/system.c}
 - {path: ../../silabs/hal/adc.c}
+- {path: ../../silabs/hal/clock.c}
 - {path: ../../silabs/hal/ota.c}
 - {path: ../../silabs/hal/silabs_gpio_utils.h}
+- {path: ../../silabs/hal/clock.h}
 - {path: ../../hal/adc.h}
 - {path: ../../hal/zigbee.h}
 - {path: ../../hal/gpio.h}
@@ -136,6 +138,9 @@ configuration:
 - condition: [device_sdid_200]
   name: SL_DEVICE_INIT_HFXO_CTUNE
   value: '160'
+# Switch the debug access off during sleep (SDK default on), it keeps a part of the chip powered.
+# To debug or flash a sleeping device by cable, connect under reset.
+- {name: SL_POWER_MANAGER_INIT_EMU_EM2_DEBUG_ENABLE, value: '0'}
 - {name: SL_PSA_ITS_SUPPORT_V1_DRIVER, value: '0'}
 - {name: SL_PSA_ITS_SUPPORT_V2_DRIVER, value: '0'}
 - {name: SL_PSA_ITS_SUPPORT_V3_DRIVER, value: '1'}
@@ -158,6 +163,16 @@ configuration:
 - {name: SL_IOSTREAM_USART_INST_RX_PORT, value: 'gpioPortB'}
 - {name: SL_IOSTREAM_USART_INST_RX_PIN, value: '2'}
 - {name: DEFAULT_CONFIG, value: 'silabs_generic;silabs_generic;'}
+# Run at 38.4 MHz like the Tuya stock firmware (SDK: 80 MHz), see hal/clock.c.
+# The priority puts it right after sl_device_init_clocks (-9500) and before sl_power_manager_init (10000).
+template_contribution:
+- name: event_handler
+  condition: [device_sdid_200]
+  priority: -9450
+  value:
+    event: platform_init
+    include: silabs/hal/clock.h
+    handler: silabs_use_crystal_as_system_clock
 ui_hints: {}
 define: 
   - name: HAL_SILABS
