@@ -168,6 +168,10 @@ void hal_zigbee_rejoin(void) {
     io_log("ZIGBEE", "Rejoining network (searching best parent)");
 }
 
+void hal_zigbee_find_parent(void) {
+    hal_zigbee_rejoin();
+}
+
 void hal_zigbee_start_network_steering() {
     io_log("ZIGBEE", "Starting network steering (joining)");
     io_evt("zcl_start_network_steering");

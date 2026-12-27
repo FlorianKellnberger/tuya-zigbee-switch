@@ -151,6 +151,13 @@ void hal_zigbee_leave_network(void);
  */
 void hal_zigbee_rejoin(void);
 
+/**
+ * Search for a better parent on request of the user. Silabs end devices on mains
+ * power try the strongest other router and go back if it turns out worse. All
+ * others only do hal_zigbee_rejoin(). Does nothing if the device is not joined.
+ */
+void hal_zigbee_find_parent(void);
+
 /** Start searching for and joining Zigbee networks (pairing mode) */
 void hal_zigbee_start_network_steering(void);
 

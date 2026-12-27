@@ -202,6 +202,10 @@ void hal_zigbee_rejoin(void) {
     zb_rejoinReqWithBackOff(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
 }
 
+void hal_zigbee_find_parent(void) {
+    hal_zigbee_rejoin();
+}
+
 void hal_zigbee_start_network_steering(void) {
     printf("Starting network steering\r\n");
     u8 res = bdb_networkSteerStart();

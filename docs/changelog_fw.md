@@ -19,6 +19,8 @@ Please describe what you are working on, under ## Upcoming
 - Force rejoin (`rejoin`, Basic cluster attribute 0xff04, write any non-zero value). The device rejoins the
   network without leaving it and attaches to the parent with the best signal, e.g. after a new router was added.
   Network, bindings and settings are kept. Shown as a button in the Z2M converter.
+  Silabs end devices on mains power use the parent check (see below) instead: they forget which routers were bad and try the strongest other router with at least -75 dBm, even if its signal is weaker than that of the parent.
+  After ~15 min they compare `missed_ack` and go back if the previous parent was at least 5 points better. Another press before that tries the next router. If no other router is strong enough, they do the plain rejoin.
 - Silabs end devices: parent check. The SDK picks the parent from a single beacon request, so one lost answer could leave the device on a much weaker router, and it never looked again.
   Now the device measures its parent and all other routers in range 4 times ~10 s after each (re)connect, then once every 5 min (battery devices: every hour), and moves if another router is at least 10 dB stronger.
   A better router found by the regular check is confirmed with 3 more measurements first. If 3 moves in a row do not reach it, the device keeps its parent for 6 h.
@@ -30,7 +32,7 @@ Please describe what you are working on, under ## Upcoming
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
   - `hang_address`, `hang_caller` (Silabs only): after a watchdog restart, the program address where the firmware hung and where that code was called from
   - `parent_loss_count`, `parent_loss_count_relay_on`, `uptime`, `relay_on_time` (since the last start)
-  - `parent_switch_count` (Silabs end devices only, since the last start): moves to a better router found by the parent check
+  - `parent_switch_count` (Silabs end devices only, since the last start): moves to another router by the parent check or the `rejoin` button
   - `parent_check_count`, `parent_rssi`, `best_router_rssi`, `best_router`, `tx_power` (Silabs end devices only): what the last parent check measured, so it shows why a device stays or moves
   - `missed_ack` (Silabs end devices only): share of transmissions in % that the parent did not acknowledge since the previous parent check, i.e. how well the parent hears the device
   - `supply_voltage`, `supply_min_relay_off`, `supply_min_relay_on` (Silabs only, not on battery devices)

@@ -33,8 +33,7 @@ extern network_indicator_t network_indicator;
 void basic_cluster_store_attrs_to_nv();
 void basic_cluster_load_attrs_from_nv();
 
-// Writing any non-zero value makes the device rejoin the network and pick the
-// best parent again, e.g. after a new router was added. It always reads 0.
+// Writing any non-zero value makes the device look for a better parent, e.g. after a new router was added. It always reads 0.
 static uint8_t    force_rejoin = 0;
 static hal_task_t force_rejoin_task;
 
@@ -43,7 +42,7 @@ static hal_task_t force_rejoin_task;
 
 static void force_rejoin_handler(void *arg) {
     (void)arg;
-    hal_zigbee_rejoin();
+    hal_zigbee_find_parent();
 }
 
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
