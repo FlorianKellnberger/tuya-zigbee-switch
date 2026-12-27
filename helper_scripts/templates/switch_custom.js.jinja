@@ -205,7 +205,7 @@ const romasku = {
         exposes: [
             exposes.presets
                 .enum(name, exposes.access.SET, ["find_new_parent"])
-                .withDescription("Rejoin the network and attach to the parent (router) with the best signal. Network, bindings and settings are kept.")
+                .withDescription("Look for a better parent (router). Silabs switches try the strongest other router and go back after ~15 min if it hears them worse. Press again to try the next one. Telink and battery devices rejoin at the router with the best signal. Network, bindings and settings are kept.")
                 .withCategory("config"),
         ],
         toZigbee: [{
@@ -516,7 +516,7 @@ const definitions = [
             romasku.diagnosticNumber("hang_caller", "{{first_endpoint}}", 0xff17, 0x23, undefined, "Program address (decimal) the hanging code was called from, see hang_address"),
             romasku.diagnosticNumber("reboot_count", "{{first_endpoint}}", 0xff06, 0x21, undefined, "Number of starts since this counter was introduced or since the last factory reset"),
             romasku.diagnosticNumber("parent_loss_count", "{{first_endpoint}}", 0xff07, 0x21, undefined, "How often the radio connection to the parent (router) was lost since the last start"),
-            romasku.diagnosticNumber("parent_switch_count", "{{first_endpoint}}", 0xff0f, 0x21, undefined, "How often the device moved to a better parent (router) on its own since the last start, always 0 on Telink"),
+            romasku.diagnosticNumber("parent_switch_count", "{{first_endpoint}}", 0xff0f, 0x21, undefined, "How often the device moved to another parent (router) by the parent check or find_new_parent since the last start, always 0 on Telink"),
             romasku.diagnosticNumber("parent_check_count", "{{first_endpoint}}", 0xff10, 0x21, undefined, "How often the device compared its parent (router) with the other routers since the last start, always 0 on Telink"),
             romasku.diagnosticNumber("parent_rssi", "{{first_endpoint}}", 0xff11, 0x28, "dBm", "How strong the device heard its parent in the last comparison, -128 = no answer"),
             romasku.diagnosticNumber("best_router_rssi", "{{first_endpoint}}", 0xff12, 0x28, "dBm", "How strong the device heard the best other router in the last comparison, -128 = none. Leaves out routers it left because of missed_ack, for a day. It moves if this is at least 10 dB stronger than the parent"),

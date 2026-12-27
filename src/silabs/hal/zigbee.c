@@ -482,6 +482,8 @@ static uint16_t     move_target          = NO_SENDER; // Set during a move
 static uint32_t     move_ms              = 0;
 static bad_router_t bad_routers[MAX_BAD_ROUTERS];
 static uint8_t      bad_routers_cnt      = 0;
+static bool         find_parent_requested = false; // By the user
+static bool         find_parent_trying    = false; // New parent not judged yet
 
 static bad_router_t *find_bad_router(uint16_t id) {
     for (int i = 0; i < bad_routers_cnt; i++) {
@@ -542,13 +544,16 @@ static void parent_check_schedule(uint8_t scans, uint32_t delay_ms) {
                        PARENT_CHECK_JITTER_MS);
 }
 
+static bool parent_check_on_battery(void) {
+    return sl_zigbee_af_get_long_poll_interval_ms_cb() >
+           PARENT_CHECK_BATTERY_POLL_MS;
+}
+
 static void parent_check_schedule_next(void) {
     // Every scan costs battery, so battery devices listen less often
-    bool on_battery = sl_zigbee_af_get_long_poll_interval_ms_cb() >
-                      PARENT_CHECK_BATTERY_POLL_MS;
-
-    parent_check_schedule(1, on_battery ? PARENT_CHECK_BATTERY_INTERVAL_MS
-                                        : PARENT_CHECK_INTERVAL_MS);
+    parent_check_schedule(1, parent_check_on_battery()
+                              ? PARENT_CHECK_BATTERY_INTERVAL_MS
+                              : PARENT_CHECK_INTERVAL_MS);
 }
 
 static void parent_check_scan_handler(
@@ -652,6 +657,28 @@ static uint16_t best_bad_router(uint8_t missed_ack) {
     return id;
 }
 
+static void missed_ack_add(uint8_t missed_ack) {
+    missed_ack_values[missed_ack_count++ % MISSED_ACK_CHECKS] = missed_ack;
+    if (missed_ack_count == 2 * MISSED_ACK_CHECKS) {
+        missed_ack_count = MISSED_ACK_CHECKS; // Same place, but no overflow
+    }
+}
+
+// Of the last checks with this parent, HAL_NO_MISSED_ACK if there was none
+static uint8_t missed_ack_average(void) {
+    uint8_t  count = missed_ack_count < MISSED_ACK_CHECKS ? missed_ack_count
+                                                          : MISSED_ACK_CHECKS;
+    uint16_t sum   = 0;
+
+    if (count == 0) {
+        return HAL_NO_MISSED_ACK;
+    }
+    for (int i = 0; i < count; i++) {
+        sum += missed_ack_values[i];
+    }
+    return sum / count;
+}
+
 // Returns true if the device leaves a parent that hardly hears it
 static bool missed_ack_check(uint8_t missed_ack) {
     uint32_t now = hal_millis();
@@ -670,20 +697,23 @@ static bool missed_ack_check(uint8_t missed_ack) {
     }
 
     // A single check says little, the values go up and down
-    missed_ack_values[missed_ack_count++ % MISSED_ACK_CHECKS] = missed_ack;
+    missed_ack_add(missed_ack);
     if (missed_ack_count < MISSED_ACK_CHECKS) {
         return false;
     }
-    if (missed_ack_count == 2 * MISSED_ACK_CHECKS) {
-        missed_ack_count = MISSED_ACK_CHECKS; // Same place, but no overflow
-    }
-    uint16_t sum = 0;
-    for (int i = 0; i < MISSED_ACK_CHECKS; i++) {
-        sum += missed_ack_values[i];
-    }
-    uint8_t average = sum / MISSED_ACK_CHECKS;
+    uint8_t average = missed_ack_average();
 
     if (average < MISSED_ACK_LIMIT) {
+        if (find_parent_trying) {
+            // Good, but the parent before the user's search may be better
+            uint16_t better = best_bad_router(average);
+            find_parent_trying = false;
+            if (better != NO_SENDER && remember_bad_parent(average)) {
+                printf("Previous parent was better, moving\r\n");
+                parent_check_move(better);
+                return true;
+            }
+        }
         bad_router_t *parent = find_bad_router(sl_zigbee_get_parent_id());
         if (parent != NULL) {
             forget_bad_router(parent);
@@ -691,6 +721,7 @@ static bool missed_ack_check(uint8_t missed_ack) {
         return false;
     }
     if (!remember_bad_parent(average)) {
+        find_parent_trying = false;
         return false;
     }
 
@@ -704,6 +735,7 @@ static bool missed_ack_check(uint8_t missed_ack) {
         }
     }
     if (target == NO_SENDER) {
+        find_parent_trying = false;
         return false;
     }
     printf("Parent misses %d %%, moving\r\n", average);
@@ -733,6 +765,37 @@ static uint8_t parent_check_publish(void) {
     return missed_ack;
 }
 
+// The user asked for another parent: try the strongest other router, even if
+// the parent is good. missed_ack_check() goes back if it turns out worse.
+static void find_parent_move(uint8_t missed_ack) {
+    if (missed_ack_reliable) {
+        missed_ack_add(missed_ack);
+    }
+    uint8_t       average = missed_ack_average();
+    bad_router_t *parent  = find_bad_router(sl_zigbee_get_parent_id());
+
+    // Keep the known value if the current one is not known yet
+    if (average != HAL_NO_MISSED_ACK || parent == NULL) {
+        if (!remember_bad_parent(average)) {
+            bad_routers_cnt = 0; // All places used, start again
+            (void)remember_bad_parent(average);
+        }
+    }
+
+    uint16_t target = parent_check_best_rssi >= MISSED_ACK_MIN_RSSI
+                      ? parent_check_best_id
+                      : best_bad_router(HAL_NO_MISSED_ACK);
+    if (target != NO_SENDER) {
+        find_parent_trying = true;
+        parent_check_move(target);
+    } else {
+        // No other router is strong enough, let the stack choose
+        find_parent_trying = false;
+        bad_routers_cnt    = 0;
+        hal_zigbee_rejoin();
+    }
+}
+
 static void parent_check_handler(void *arg) {
     (void)arg;
 
@@ -753,11 +816,21 @@ static void parent_check_handler(void *arg) {
         parent_check_scanning =
             sl_zigbee_af_scan_dispatch_schedule_scan(&scan) == SL_STATUS_OK;
         if (!parent_check_scanning) {
-            parent_check_schedule_next();
+            if (find_parent_requested) {
+                find_parent_requested = false;
+                hal_zigbee_rejoin();
+            } else {
+                parent_check_schedule_next();
+            }
         }
         return;
     }
 
+    if (find_parent_requested) {
+        find_parent_requested = false;
+        find_parent_move(parent_check_publish());
+        return;
+    }
     if (!parent_check_found_better()) {
         uint8_t missed_ack = parent_check_publish();
 
@@ -802,11 +875,39 @@ static void parent_check_start(void) {
             parent_switched_callback();
         }
     }
-    move_target      = NO_SENDER;
-    missed_ack_count = 0;
+    move_target           = NO_SENDER;
+    missed_ack_count      = 0;
+    find_parent_requested = false; // This is a new connection already
     (void)missed_ack_take(); // Only count the new parent
     parent_check_schedule(PARENT_CHECK_SCANS, PARENT_CHECK_DELAY_MS);
 }
+
+void hal_zigbee_find_parent(void) {
+    bool scan_stuck = parent_check_scanning &&
+                      hal_millis() - parent_check_scan_ms > PARENT_CHECK_MAX_SCAN_MS;
+
+    // Battery devices send too little to compare two parents
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK ||
+        sl_zigbee_is_performing_rejoin() || parent_check_on_battery() ||
+        scan_stuck) {
+        hal_zigbee_rejoin();
+        return;
+    }
+    if (!find_parent_trying) {
+        bad_routers_cnt = 0; // Every router gets a new chance
+    } // else: called again before the new parent was judged, so try the next one
+    missed_ack_returns    = 0;
+    parent_check_rejoins  = 0;
+    find_parent_requested = true;
+    parent_check_schedule(PARENT_CHECK_SCANS, 0);
+    hal_tasks_schedule(&parent_check_task, PARENT_CHECK_SCAN_GAP_MS); // Now
+}
+
+#else
+void hal_zigbee_find_parent(void) {
+    hal_zigbee_rejoin();
+}
+
 #endif
 
 #define STEERING_RETRY_DELAY_MS    10000
