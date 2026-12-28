@@ -46,6 +46,25 @@
 #define ZCL_ATTR_BASIC_MULTI_PRESS_RESET_COUNT    0xff02
 #define ZCL_ATTR_BASIC_HOLD_RESET_TIME            0xff03
 #define ZCL_ATTR_BASIC_FORCE_REJOIN               0xff04
+#define ZCL_ATTR_BASIC_RESET_REASON               0xff05
+#define ZCL_ATTR_BASIC_REBOOT_COUNT               0xff06
+#define ZCL_ATTR_BASIC_PARENT_LOSS_COUNT          0xff07
+#define ZCL_ATTR_BASIC_REBOOT_COUNT_RELAY_ON      0xff08
+#define ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON 0xff09
+#define ZCL_ATTR_BASIC_UPTIME                     0xff0a
+#define ZCL_ATTR_BASIC_RELAY_ON_TIME              0xff0b
+#define ZCL_ATTR_BASIC_SUPPLY_VOLTAGE             0xff0c
+#define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF       0xff0d
+#define ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON        0xff0e
+#define ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT        0xff0f
+#define ZCL_ATTR_BASIC_PARENT_CHECK_COUNT         0xff10
+#define ZCL_ATTR_BASIC_PARENT_RSSI                0xff11
+#define ZCL_ATTR_BASIC_BEST_ROUTER_RSSI           0xff12
+#define ZCL_ATTR_BASIC_BEST_ROUTER                0xff13
+#define ZCL_ATTR_BASIC_TX_POWER                   0xff14
+#define ZCL_ATTR_BASIC_MISSED_ACK                 0xff15
+#define ZCL_ATTR_BASIC_HANG_ADDRESS               0xff16
+#define ZCL_ATTR_BASIC_HANG_CALLER                0xff17
 
 // Power Configuration cluster
 

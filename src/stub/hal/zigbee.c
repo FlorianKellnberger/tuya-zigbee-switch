@@ -103,6 +103,49 @@ void hal_register_on_network_status_change_callback(
     network_status_change_callback = callback;
 }
 
+static hal_parent_lost_callback_t parent_lost_callback = NULL;
+
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback) {
+    parent_lost_callback = callback;
+}
+
+void stub_zigbee_parent_lost(void) {
+    if (parent_lost_callback != NULL) {
+        parent_lost_callback();
+    }
+}
+
+static hal_parent_switched_callback_t parent_switched_callback = NULL;
+
+void hal_zigbee_register_on_parent_switched_callback(
+    hal_parent_switched_callback_t callback) {
+    parent_switched_callback = callback;
+}
+
+void stub_zigbee_parent_switched(void) {
+    if (parent_switched_callback != NULL) {
+        parent_switched_callback();
+    }
+}
+
+static hal_parent_check_callback_t parent_check_callback = NULL;
+
+void hal_zigbee_register_on_parent_check_callback(
+    hal_parent_check_callback_t callback) {
+    parent_check_callback = callback;
+}
+
+void stub_zigbee_parent_check(const hal_parent_check_result_t *result) {
+    if (parent_check_callback != NULL) {
+        parent_check_callback(result);
+    }
+}
+
+void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
+    (void)callback;
+}
+
 void hal_zigbee_leave_network(void) {
     if (network_status == HAL_ZIGBEE_NETWORK_NOT_JOINED) {
         io_log("ZIGBEE", "Cannot leave network - not joined");
@@ -123,6 +166,10 @@ void hal_zigbee_rejoin(void) {
     }
     io_evt("zcl_rejoin");
     io_log("ZIGBEE", "Rejoining network (searching best parent)");
+}
+
+void hal_zigbee_find_parent(void) {
+    hal_zigbee_rejoin();
 }
 
 void hal_zigbee_start_network_steering() {

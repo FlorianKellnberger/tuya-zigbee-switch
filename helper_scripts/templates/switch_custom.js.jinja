@@ -205,7 +205,7 @@ const romasku = {
         exposes: [
             exposes.presets
                 .enum(name, exposes.access.SET, ["find_new_parent"])
-                .withDescription("Rejoin the network and attach to the parent (router) with the best signal. Network, bindings and settings are kept.")
+                .withDescription("Look for a better parent (router). Silabs switches try the strongest other router and go back after ~15 min if it hears them worse. Press again to try the next one. Telink and battery devices rejoin at the router with the best signal. Network, bindings and settings are kept.")
                 .withCategory("config"),
         ],
         toZigbee: [{
@@ -216,6 +216,28 @@ const romasku = {
             },
         }],
     }),
+    resetReason: (name, endpointName) =>
+        enumLookup({
+            name,
+            endpointName,
+            access: "STATE_GET",
+            lookup: { unknown: 0, power_on: 1, brownout: 2, watchdog: 3, software: 4, pin: 5, crash: 6 },
+            cluster: "genBasic",
+            attribute: { ID: 0xff05, type: 0x30 }, // Enum8
+            description: "Why the device last started: 'power_on' = supply was gone, 'brownout' = supply voltage dipped, 'software' = update or config change. Always 'unknown' on Telink devices.",
+            entityCategory: "diagnostic",
+        }),
+    diagnosticNumber: (name, endpointName, id, type, unit, description) =>
+        numeric({
+            name,
+            endpointNames: [endpointName],
+            access: "STATE_GET",
+            cluster: "genBasic",
+            attribute: { ID: id, type },
+            unit,
+            description,
+            entityCategory: "diagnostic",
+        }),
     deviceConfig: (name, endpointName) =>
         text({
             name,
@@ -489,6 +511,29 @@ const definitions = [
             romasku.multiPressResetCount("multi_press_reset_count", "{{first_endpoint}}"),
             romasku.holdResetTime("hold_reset_time", "{{first_endpoint}}"),
             romasku.forceRejoin("find_parent"),
+            romasku.resetReason("reset_reason", "{{first_endpoint}}"),
+            romasku.diagnosticNumber("hang_address", "{{first_endpoint}}", 0xff16, 0x23, undefined, "Only after reset_reason watchdog: program address (decimal) where the firmware hung, to look up in the .s37 file of that build. 0 = no hang or not known, always 0 on Telink"),
+            romasku.diagnosticNumber("hang_caller", "{{first_endpoint}}", 0xff17, 0x23, undefined, "Program address (decimal) the hanging code was called from, see hang_address"),
+            romasku.diagnosticNumber("reboot_count", "{{first_endpoint}}", 0xff06, 0x21, undefined, "Number of starts since this counter was introduced or since the last factory reset"),
+            romasku.diagnosticNumber("parent_loss_count", "{{first_endpoint}}", 0xff07, 0x21, undefined, "How often the radio connection to the parent (router) was lost since the last start"),
+            romasku.diagnosticNumber("parent_switch_count", "{{first_endpoint}}", 0xff0f, 0x21, undefined, "How often the device moved to another parent (router) by the parent check or find_new_parent since the last start, always 0 on Telink"),
+            romasku.diagnosticNumber("parent_check_count", "{{first_endpoint}}", 0xff10, 0x21, undefined, "How often the device compared its parent (router) with the other routers since the last start, always 0 on Telink"),
+            romasku.diagnosticNumber("parent_rssi", "{{first_endpoint}}", 0xff11, 0x28, "dBm", "How strong the device heard its parent in the last comparison, -128 = no answer"),
+            romasku.diagnosticNumber("best_router_rssi", "{{first_endpoint}}", 0xff12, 0x28, "dBm", "How strong the device heard the best other router in the last comparison, -128 = none. Leaves out routers it left because of missed_ack, for 3 h or a day. It moves if this is at least 10 dB stronger than the parent"),
+            romasku.diagnosticNumber("best_router", "{{first_endpoint}}", 0xff13, 0x21, undefined, "Network address (decimal) of that other router, 0 = Coordinator, 65535 = none"),
+            romasku.diagnosticNumber("tx_power", "{{first_endpoint}}", 0xff14, 0x28, "dBm", "Transmit power of the device at the last comparison, -128 = no comparison yet, always -128 on Telink"),
+            romasku.diagnosticNumber("missed_ack", "{{first_endpoint}}", 0xff15, 0x20, "%", "Share of transmissions the parent did not acknowledge before the last comparison: high = the parent hardly hears this device. If the average of 12 comparisons (1 h) is 15 or more, it tries the best other router with at least -75 dBm. 255 = not measured, always 255 on Telink"),
+            romasku.diagnosticNumber("uptime", "{{first_endpoint}}", 0xff0a, 0x23, "min", "Time since the last start"),
+            {% if device.relayNames or device.coverNames %}
+            romasku.diagnosticNumber("reboot_count_relay_on", "{{first_endpoint}}", 0xff08, 0x21, undefined, "Part of reboot_count where a relay was on right before the restart"),
+            romasku.diagnosticNumber("parent_loss_count_relay_on", "{{first_endpoint}}", 0xff09, 0x21, undefined, "Part of parent_loss_count that happened while a relay was on"),
+            romasku.diagnosticNumber("relay_on_time", "{{first_endpoint}}", 0xff0b, 0x23, "min", "Time with at least one relay on since the last start"),
+            {% endif %}
+            {% if not device.has_battery_cluster %}
+            romasku.diagnosticNumber("supply_voltage", "{{first_endpoint}}", 0xff0c, 0x21, "mV", "Last measured supply voltage of the chip, 0 = not measured (Telink)"),
+            romasku.diagnosticNumber("supply_min_relay_off", "{{first_endpoint}}", 0xff0d, 0x21, "mV", "Lowest supply voltage measured with all relays off since the last start, 0 = not measured"),
+            romasku.diagnosticNumber("supply_min_relay_on", "{{first_endpoint}}", 0xff0e, 0x21, "mV", "Lowest supply voltage measured with a relay on since the last start, 0 = not measured"),
+            {% endif %}
             {% if device.has_dedicated_net_led %}
             romasku.networkIndicator("network_led", "{{first_endpoint}}"),
             {% endif%}

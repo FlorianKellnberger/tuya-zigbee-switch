@@ -38,3 +38,7 @@ uint16_t hal_adc_read_mv() {
     printf("Battery voltage (mV): %d\r\n", voltage_mv);
     return voltage_mv;
 }
+
+uint16_t hal_adc_read_supply_mv(void) {
+    return 0; // Telink needs a free pin for this, so it is not supported
+}

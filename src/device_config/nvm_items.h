@@ -28,5 +28,8 @@
 #define NV_ITEM_MULTI_PRESS_RESET_COUNT    33
 #define NV_ITEM_POLL_CONTROL_CONFIG        34
 #define NV_ITEM_HOLD_RESET_TIME            35
+#define NV_ITEM_REBOOT_COUNT               36
+#define NV_ITEM_REBOOT_COUNT_RELAY_ON      37
+#define NV_ITEM_RELAY_WAS_ON               38
 
 #endif /* DEVICE_CONFIG_NVM_ITEMS_H_ */

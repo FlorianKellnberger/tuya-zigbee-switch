@@ -74,6 +74,36 @@ static int cmd_status(int argc, char **argv) {
     return 0;
 }
 
+static int cmd_parent_lost(int argc, char **argv) {
+    stub_zigbee_parent_lost();
+    io_res_ok("parent_lost");
+    return 0;
+}
+
+static int cmd_parent_switched(int argc, char **argv) {
+    stub_zigbee_parent_switched();
+    io_res_ok("parent_switched");
+    return 0;
+}
+
+static int cmd_parent_check(int argc, char **argv) {
+    if (argc != 7) {
+        io_res_err("usage: parent_check <count> <parent_rssi> <best_rssi> <best_router> <tx_power> <missed_ack>");
+        return -1;
+    }
+    hal_parent_check_result_t result = {
+        .count       = (uint16_t)strtoul(argv[1], NULL, 0),
+        .parent_rssi = (int8_t)strtol(argv[2],    NULL, 0),
+        .best_rssi   = (int8_t)strtol(argv[3],    NULL, 0),
+        .best_router = (uint16_t)strtoul(argv[4], NULL, 0),
+        .tx_power    = (int8_t)strtol(argv[5],    NULL, 0),
+        .missed_ack  = (uint8_t)strtoul(argv[6],  NULL, 0),
+    };
+    stub_zigbee_parent_check(&result);
+    io_res_ok("parent_check");
+    return 0;
+}
+
 static int cmd_quit(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -394,6 +424,9 @@ static const SimpleReplCommand kCmds[] = {
     { "freeze_time",         cmd_freeze_time         },
     { "step_time",           cmd_step_time           },
     { "set_battery_voltage", cmd_set_battery_voltage },
+    { "parent_lost",         cmd_parent_lost         },
+    { "parent_switched",     cmd_parent_switched     },
+    { "parent_check",        cmd_parent_check        },
     { "q",                   cmd_quit                },
     { "quit",                cmd_quit                },
 };

@@ -13,4 +13,10 @@ void hal_adc_init(hal_adc_input_t input, hal_gpio_pin_t pin);
 
 uint16_t hal_adc_read_mv();
 
+/**
+ * Measure the supply voltage of the microcontroller, no hal_adc_init() needed.
+ * Returns 0 if it can't be measured.
+ */
+uint16_t hal_adc_read_supply_mv(void);
+
 #endif

@@ -11,6 +11,10 @@ uint16_t hal_adc_read_mv() {
     return stub_adc_voltage_mv;
 }
 
+uint16_t hal_adc_read_supply_mv(void) {
+    return stub_adc_voltage_mv;
+}
+
 void stub_set_adc_voltage_mv(uint16_t voltage_mv) {
     stub_adc_voltage_mv = voltage_mv;
 }

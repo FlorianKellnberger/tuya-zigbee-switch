@@ -25,12 +25,25 @@ def pins_config() -> list[LatchingRelayTestConfig]:
     ]
 
 
+def skip_startup_pulses(device: Device, pins: list[LatchingRelayTestConfig]) -> None:
+    for _ in range(100):
+        device.step_time(100)
+        if all(
+            not device.get_gpio(c.on_pin) and not device.get_gpio(c.off_pin)
+            for c in pins
+        ):
+            return
+    raise AssertionError("Startup pulses do not end")
+
+
 @pytest.fixture()
 def latching_device(pins_config: list[LatchingRelayTestConfig]) -> Iterator[Device]:
     cfg = "X;Y;" + ";".join(f"R{cfg.on_pin}{cfg.off_pin}" for cfg in pins_config) + ";"
     p = StubProc(device_config=cfg).start()
     try:
-        yield Device(p)
+        device = Device(p)
+        skip_startup_pulses(device, pins_config)
+        yield device
     finally:
         p.stop()
 
@@ -264,9 +277,28 @@ def test_latch_pulse_and_pulse_delay(
 
         for i, pulse in enumerate(tracker.ended_pulses()):
             assert pulse.duration is not None
-            assert LATCHING_DELAY_DEVICE_RELAY_PULSE - 20 <= pulse.duration <= LATCHING_DELAY_DEVICE_RELAY_PULSE + 20
+            assert (
+                LATCHING_DELAY_DEVICE_RELAY_PULSE - 20
+                <= pulse.duration
+                <= LATCHING_DELAY_DEVICE_RELAY_PULSE + 20
+            )
             if i == 0:
                 ended_pulses_0_start_time = pulse.pulse_start_time
             else:
-                exp_time = ended_pulses_0_start_time + i * LATCHING_DELAY_DEVICE_PULSE_DELAY
+                exp_time = (
+                    ended_pulses_0_start_time + i * LATCHING_DELAY_DEVICE_PULSE_DELAY
+                )
                 assert exp_time - 20 <= pulse.pulse_start_time <= exp_time + 20
+
+
+def test_first_start_switches_relay_off() -> None:
+    # A latching relay keeps its position over a restart, so without a stored
+    # config it must be switched off to match the reported state
+    with StubProc(device_config="X;Y;RB0C0;LP20;") as proc:
+        device = Device(proc)
+
+        assert device.zcl_relay_get(1) == "0"
+        assert device.get_gpio("C0") is True
+        assert device.get_gpio("B0") is False
+        device.step_time(25)
+        wait_for(lambda: device.get_gpio("C0") is False)

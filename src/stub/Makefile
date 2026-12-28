@@ -51,6 +51,7 @@ SOURCES := \
 	$(SRC_DIR)/base_components/relay.c \
 	$(SRC_DIR)/base_components/button.c \
 	$(SRC_DIR)/base_components/battery.c \
+	$(SRC_DIR)/base_components/diagnostics.c \
 	$(SRC_DIR)/base_components/network_indicator.c \
 	$(SRC_DIR)/device_config/config_parser.c \
 	$(SRC_DIR)/device_config/config_nv.c \

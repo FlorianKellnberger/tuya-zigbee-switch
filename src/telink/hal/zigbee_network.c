@@ -91,8 +91,32 @@ void bdb_init_callback(u8 status, u8 joinedNetwork) {
     notify_about_network_status_change();
 }
 
+static hal_parent_lost_callback_t parent_lost_callback = NULL;
+
+void hal_zigbee_register_on_parent_lost_callback(
+    hal_parent_lost_callback_t callback) {
+    parent_lost_callback = callback;
+}
+
+void hal_zigbee_register_on_parent_switched_callback(
+    hal_parent_switched_callback_t callback) {
+    (void)callback; // Not used, there is no parent check on Telink
+}
+
+void hal_zigbee_register_on_parent_check_callback(
+    hal_parent_check_callback_t callback) {
+    (void)callback; // Not used, there is no parent check on Telink
+}
+
+void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
+    (void)callback; // Not used, the supply voltage is not measured on Telink
+}
+
 void bdb_commissioning_callback(u8 status, void *arg) {
     printf("BDB commissioning callback, status: %d\r\n", status);
+    if (status == BDB_COMMISSION_STA_PARENT_LOST && parent_lost_callback != NULL) {
+        parent_lost_callback();
+    }
     switch (status) {
     case BDB_COMMISSION_STA_SUCCESS:
         ota_queryStart(OTA_QUERY_INTERVAL);
@@ -176,6 +200,10 @@ void hal_zigbee_rejoin(void) {
     // loss (rejoin with backoff in bdb_commissioning_callback).
     printf("Forced rejoin\r\n");
     zb_rejoinReqWithBackOff(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
+}
+
+void hal_zigbee_find_parent(void) {
+    hal_zigbee_rejoin();
 }
 
 void hal_zigbee_start_network_steering(void) {

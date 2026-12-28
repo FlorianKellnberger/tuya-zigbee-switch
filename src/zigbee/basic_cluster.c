@@ -1,4 +1,5 @@
 #include "basic_cluster.h"
+#include "base_components/diagnostics.h"
 #include "base_components/network_indicator.h"
 #include "build_date.h"
 #include "cluster_common.h"
@@ -32,8 +33,7 @@ extern network_indicator_t network_indicator;
 void basic_cluster_store_attrs_to_nv();
 void basic_cluster_load_attrs_from_nv();
 
-// Writing any non-zero value makes the device rejoin the network and pick the
-// best parent again, e.g. after a new router was added. It always reads 0.
+// Writing any non-zero value makes the device look for a better parent, e.g. after a new router was added. It always reads 0.
 static uint8_t    force_rejoin = 0;
 static hal_task_t force_rejoin_task;
 
@@ -42,7 +42,7 @@ static hal_task_t force_rejoin_task;
 
 static void force_rejoin_handler(void *arg) {
     (void)arg;
-    hal_zigbee_rejoin();
+    hal_zigbee_find_parent();
 }
 
 void basic_cluster_callback_attr_write_trampoline(uint16_t attribute_id) {
@@ -81,6 +81,8 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
     force_rejoin_task.handler = force_rejoin_handler;
     hal_tasks_init(&force_rejoin_task);
 
+    diagnostics_init();
+
     // Initialize build date buffer
     zb_build_date_init(ZB_BUILD_DATE_YYYYMMDD);
 
@@ -117,14 +119,52 @@ void basic_cluster_add_to_endpoint(zigbee_basic_cluster *cluster,
                ATTR_WRITABLE, g_hold_reset_time_s);
     SETUP_ATTR(14, ZCL_ATTR_BASIC_FORCE_REJOIN, ZCL_DATA_TYPE_UINT8,
                ATTR_WRITABLE, force_rejoin);
+    SETUP_ATTR(15, ZCL_ATTR_BASIC_RESET_REASON, ZCL_DATA_TYPE_ENUM8,
+               ATTR_READONLY, diagnostics.reset_reason);
+    SETUP_ATTR(16, ZCL_ATTR_BASIC_REBOOT_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.reboot_count);
+    SETUP_ATTR(17, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_loss_count);
+    SETUP_ATTR(18, ZCL_ATTR_BASIC_REBOOT_COUNT_RELAY_ON, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.reboot_count_relay_on);
+    SETUP_ATTR(19, ZCL_ATTR_BASIC_PARENT_LOSS_COUNT_RELAY_ON, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_loss_count_relay_on);
+    SETUP_ATTR(20, ZCL_ATTR_BASIC_UPTIME, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.uptime_min);
+    SETUP_ATTR(21, ZCL_ATTR_BASIC_RELAY_ON_TIME, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.relay_on_min);
+    SETUP_ATTR(22, ZCL_ATTR_BASIC_SUPPLY_VOLTAGE, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.supply_mv);
+    SETUP_ATTR(23, ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_OFF, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.supply_min_relay_off_mv);
+    SETUP_ATTR(24, ZCL_ATTR_BASIC_SUPPLY_MIN_RELAY_ON, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.supply_min_relay_on_mv);
+    SETUP_ATTR(25, ZCL_ATTR_BASIC_PARENT_SWITCH_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_switch_count);
+    SETUP_ATTR(26, ZCL_ATTR_BASIC_PARENT_CHECK_COUNT, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.parent_check_count);
+    SETUP_ATTR(27, ZCL_ATTR_BASIC_PARENT_RSSI, ZCL_DATA_TYPE_INT8,
+               ATTR_READONLY, diagnostics.parent_rssi);
+    SETUP_ATTR(28, ZCL_ATTR_BASIC_BEST_ROUTER_RSSI, ZCL_DATA_TYPE_INT8,
+               ATTR_READONLY, diagnostics.best_router_rssi);
+    SETUP_ATTR(29, ZCL_ATTR_BASIC_BEST_ROUTER, ZCL_DATA_TYPE_UINT16,
+               ATTR_READONLY, diagnostics.best_router);
+    SETUP_ATTR(30, ZCL_ATTR_BASIC_TX_POWER, ZCL_DATA_TYPE_INT8,
+               ATTR_READONLY, diagnostics.tx_power);
+    SETUP_ATTR(31, ZCL_ATTR_BASIC_MISSED_ACK, ZCL_DATA_TYPE_UINT8,
+               ATTR_READONLY, diagnostics.missed_ack);
+    SETUP_ATTR(32, ZCL_ATTR_BASIC_HANG_ADDRESS, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.hang_address);
+    SETUP_ATTR(33, ZCL_ATTR_BASIC_HANG_CALLER, ZCL_DATA_TYPE_UINT32,
+               ATTR_READONLY, diagnostics.hang_caller);
     if (network_indicator.has_dedicated_led) {
-        SETUP_ATTR(15, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
+        SETUP_ATTR(34, ZCL_ATTR_BASIC_STATUS_LED_STATE, ZCL_DATA_TYPE_BOOLEAN,
                    ATTR_WRITABLE, network_indicator.manual_state_when_connected);
     }
 
     endpoint->clusters[endpoint->cluster_count].cluster_id      = ZCL_CLUSTER_BASIC;
     endpoint->clusters[endpoint->cluster_count].attribute_count =
-        network_indicator.has_dedicated_led ? 16 : 15;
+        network_indicator.has_dedicated_led ? 35 : 34;
     endpoint->clusters[endpoint->cluster_count].attributes = cluster->attr_infos;
     endpoint->clusters[endpoint->cluster_count].is_server  = 1;
     endpoint->cluster_count++;
