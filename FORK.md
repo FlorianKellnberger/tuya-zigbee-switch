@@ -11,7 +11,13 @@ page only covers what is different here and the commands needed day to day.
 - Silabs: rejoins by itself after the parent or Coordinator was away, timers survive more than 36 hours of uptime,
   hardware watchdog
 - `hold_reset_time`: hold a button for this many seconds for a factory reset (0 = off)
-- `find_parent`: button (`find_new_parent`) in Zigbee2MQTT that makes a switch rejoin and choose its router again
+- Silabs: checks regularly whether another router would be better and moves there by itself, see
+  [Parent check](#parent-check)
+- `find_parent`: button (`find_new_parent`) in Zigbee2MQTT that makes a device look for another router right away
+- Diagnostic values in Zigbee2MQTT: restarts, lost connections, signal, supply voltage, see [Diagnostics](#diagnostics)
+- Silabs: transmit power 11 dBm and crystal tuning like the original Tuya firmware
+- Telink: the time no longer jumps back to 0 every 268 seconds, which could trigger a false long press or reset
+- Button presses count from 30 ms on (before: 50 ms)
 - 20 ms relay pulse (`LP20`) on the switches below
 - OTA version goes up with every commit, `make_scripts/make_single.sh` builds one device
 - `bin/dongle-e-router/`: firmware file of a separate router project, served through the same OTA index
@@ -26,8 +32,9 @@ Details are in [changelog_fw.md](./docs/changelog_fw.md) under "Upcoming".
 | `SWITCH_ZEMISMART_2_TS0012` | Zemismart 2-gang (`_TZ3000_rbl8c85w`) | Silabs | by wire |
 | `SWITCH_YC34_TS0011` | YC-34 1-gang (`_TZ3000_9bzxjmjp`) | Telink | OTA or by wire |
 | `SWITCH_YC34_TS0012` | YC-34 2-gang (`_TZ3000_axmpdjjk`) | Telink | OTA or by wire |
+| `REMOTE_MOES_SWITCH_A_TS0041` | Moes 1-gang scene switch, battery (`_TZ3000_axpdxqgu`) | Silabs | by wire |
 
-All four are switches without neutral and run as End Devices.
+The four wall switches have no neutral. All five run as End Devices.
 
 ## Most important commands
 
@@ -50,7 +57,8 @@ Run everything in the project folder, on Debian or Ubuntu.
 2. Build every device that should get the update:
 
    ```bash
-   for board in SWITCH_ZEMISMART_2_TS0011 SWITCH_ZEMISMART_2_TS0012 SWITCH_YC34_TS0011 SWITCH_YC34_TS0012; do
+   for board in SWITCH_ZEMISMART_2_TS0011 SWITCH_ZEMISMART_2_TS0012 SWITCH_YC34_TS0011 SWITCH_YC34_TS0012 \
+                REMOTE_MOES_SWITCH_A_TS0041; do
      make_scripts/make_single.sh $board || break
    done
    ```
@@ -62,7 +70,7 @@ Run everything in the project folder, on Debian or Ubuntu.
    git commit -m "Build" && git push
    ```
 
-4. In Zigbee2MQTT: OTA page → check for updates → update.
+4. In Zigbee2MQTT: OTA page → check for updates → update. Battery buttons sleep, so press the button to wake it up.
 5. If the converter changed, copy
    [`zigbee2mqtt/converters/switch_custom.js`](./zigbee2mqtt/converters/switch_custom.js) to `external_converters/` in the
    Zigbee2MQTT data folder and restart Zigbee2MQTT. If a new setting does not show up, run "Interview" and "Reconfigure"
@@ -115,13 +123,53 @@ make telink/flasher TLSRPGM_TTY=/dev/ttyUSB0 \
 
 | Symptom | What to check |
 | --- | --- |
-| Which firmware is running? | Zigbee2MQTT → device → firmware ID, for example `1.1.6-5e8315eb` (version and commit) |
+| Which firmware is running? | Zigbee2MQTT → device → firmware ID, for example `1.1.6-69c1a15b` (version and commit) |
 | No update is offered | Is the new index pushed? Is the installed version already the same? Does the index have the image type of the device? |
 | Pinout, relay pulse | `device_config` in Zigbee2MQTT. `LP20` = 20 ms relay pulse |
-| Switch hangs on a weak router | Press `find_parent`. The switch stays in the network, bindings are kept. It can choose the same router again |
-| Switch drops out after switching | Without neutral, the supply can collapse for a moment. Check the load, then the relay pulse |
+| Switch hangs on a weak router | `parent_rssi` and `missed_ack`, then press `find_new_parent`, see [Parent check](#parent-check) |
+| Switch drops out after switching | `reset_reason` and `supply_min_relay_on`. Without neutral, the supply can collapse for a moment. Check the load, then the relay pulse |
+| Lamp goes off after an update or restart | Set `power_on_behavior` to `previous` |
 | Factory reset | Hold a button for `hold_reset_time` seconds, or press it `multi_press_reset_count` times in a row (0 = off) |
 | Firmware messages | Debug build and serial adapter, see [debugging.md](./docs/contribute/debugging.md) |
+
+### Diagnostic values
+
+They are only sent when read: press the refresh symbol next to the value in Zigbee2MQTT. Battery buttons only answer while
+they are awake.
+
+| Value | Meaning |
+| --- | --- |
+| `reset_reason` | Why the device last started. `brownout` or `power_on`: power supply. `watchdog` or `crash`: firmware. `software`: update or changed configuration. Silabs only |
+| `reboot_count`, `reboot_count_relay_on` | Number of starts, and how many of them with a relay on |
+| `parent_loss_count`, `parent_loss_count_relay_on` | Lost connections to the router since the last start, and how many of them with a relay on |
+| `uptime`, `relay_on_time` | Minutes since the last start, and how many of them with a relay on |
+| `supply_voltage`, `supply_min_relay_off`, `supply_min_relay_on` | Supply voltage of the chip in mV and its lowest values. Silabs switches only |
+| `hang_address`, `hang_caller` | After `watchdog`: where the firmware hung. Silabs only |
+| `parent_rssi`, `best_router_rssi`, `best_router` | Signal of the own router and of the best other one in dBm, closer to 0 is better. Silabs only |
+| `missed_ack` | Share of transmissions in % that the router did not confirm. High = the router hardly hears the device. Silabs only |
+| `parent_switch_count`, `parent_check_count` | Moves to another router and number of checks since the last start. Silabs only |
+| `tx_power` | Transmit power in dBm at the last check. Silabs only |
+
+More problems with a relay on than off point to the power supply, similar numbers point to the radio.
+
+### Parent check
+
+Silabs devices compare their router with the others after every connection and then every 5 minutes (battery devices: every
+hour). They move by themselves if
+
+- another router is at least 10 dB stronger, or
+- the own router hardly hears them: `missed_ack` of 15 % or more on average over about an hour. A router left for this
+  reason is not used for 3 hours, the second time for 24 hours.
+
+`find_new_parent` on a Silabs switch tries the strongest other router right away, even if it is weaker (at least -75 dBm,
+otherwise it simply rejoins). After about
+15 minutes the switch goes back if the old router heard it clearly better. Another press before that tries the next router.
+Telink and battery devices simply rejoin, and can end up on the same router again. Network, bindings and settings are always
+kept.
+
+Updates of many devices at the same time raise `missed_ack` everywhere, so do not judge the values during a round of updates.
+
+### Endpoints
 
 Endpoints of a 2-gang switch, needed for bindings: 1 `switch_left`, 2 `switch_right`, 3 `relay_left`, 4 `relay_right`.
 See [endpoints.md](./docs/usage/endpoints.md).
