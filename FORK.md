@@ -71,10 +71,7 @@ Run everything in the project folder, on Debian or Ubuntu.
    ```
 
 4. In Zigbee2MQTT: OTA page → check for updates → update. Battery buttons sleep, so press the button to wake it up.
-5. If the converter changed, copy
-   [`zigbee2mqtt/converters/switch_custom.js`](./zigbee2mqtt/converters/switch_custom.js) to `external_converters/` in the
-   Zigbee2MQTT data folder and restart Zigbee2MQTT. If a new setting does not show up, run "Interview" and "Reconfigure"
-   on the device.
+5. If the converter changed, install it again, see below.
 
 The version consists of `VERSION` plus the number of commits since `VERSION` was last changed. The counter stops at 255,
 so raise `VERSION` before that. It needs the full Git history, not a shallow clone.
@@ -90,6 +87,19 @@ ota:
 ```
 
 `index_end_device-FORCE.json` offers the same firmware again even if the version is not higher. Use it only temporarily.
+
+## Install the Zigbee2MQTT converter
+
+[`zigbee2mqtt/converters/switch_custom.js`](./zigbee2mqtt/converters/switch_custom.js) is the original, the file in
+`external_converters/` of Zigbee2MQTT only a copy. On the Zigbee2MQTT machine (adjust the path to your data folder):
+
+```bash
+curl -fsSL -o /tmp/switch_custom.js https://raw.githubusercontent.com/FlorianKellnberger/tuya-zigbee-switch/upstream-plus-fixes/zigbee2mqtt/converters/switch_custom.js \
+&& cp /tmp/switch_custom.js /opt/zigbee2mqtt/data/external_converters/ \
+&& systemctl restart zigbee2mqtt
+```
+
+If a new setting does not show up, run "Interview" and "Reconfigure" on the device.
 
 ## Flash by wire
 
