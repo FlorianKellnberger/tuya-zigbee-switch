@@ -10,6 +10,8 @@ VERSION_STR ?= 0.0.0
 FILE_VERSION ?= 0
 NVM_MIGRATIONS_VERSION ?= $(shell cat ../../NVM_MIGRATIONS_VERSION 2>/dev/null || echo "1")
 DEBUG ?= 0
+# UART TX pin of a debug build, e.g. A6. Empty = default from the .slcp file (B1)
+DEBUG_TX_PIN ?=
 MCU ?= EFR32MG21A020F768IM32
 
 DEVICE_TYPE ?= router
@@ -35,6 +37,19 @@ CONFIG_ITEMS := \
 	VERSION_STR:"$(VERSION_STR)" \
 	NVM_MIGRATIONS_VERSION:$(NVM_MIGRATIONS_VERSION) \
 	DEFAULT_CONFIG:"$(CONFIG_STR)"
+
+ifneq ($(DEBUG), 0)
+ifneq ($(DEBUG_TX_PIN),)
+DEBUG_TX_PORT := $(shell echo $(DEBUG_TX_PIN) | cut -c1)
+# USART1 only reaches ports A and B, USART0 reaches all of them
+DEBUG_USART_NO := $(if $(filter A B,$(DEBUG_TX_PORT)),1,0)
+CONFIG_ITEMS += \
+	SL_IOSTREAM_USART_INST_PERIPHERAL:USART$(DEBUG_USART_NO) \
+	SL_IOSTREAM_USART_INST_PERIPHERAL_NO:$(DEBUG_USART_NO) \
+	SL_IOSTREAM_USART_INST_TX_PORT:gpioPort$(DEBUG_TX_PORT) \
+	SL_IOSTREAM_USART_INST_TX_PIN:$(shell echo $(DEBUG_TX_PIN) | cut -c2)
+endif
+endif
 
 EXTRA_CONFIGURATION := $(subst $(space),$(comma),$(strip $(CONFIG_ITEMS)))
 

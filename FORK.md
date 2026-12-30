@@ -46,7 +46,7 @@ Run everything in the project folder, on Debian or Ubuntu.
 | Activate the Python environment (every new terminal) | `source .venv/bin/activate` |
 | Build one device | `make_scripts/make_single.sh SWITCH_ZEMISMART_2_TS0012` |
 | Build all devices | `make_scripts/make_all.sh` (empties the OTA index first, see below) |
-| Build with debug output on the UART | set `DEVICE` in `make_scripts/make_debug_single.sh`, then run it |
+| Build with debug output on the UART | `make_scripts/make_debug_single.sh SWITCH_ZEMISMART_2_TS0012`, asks for a free TX pin and tells where to connect it. Do not commit the debug files in `bin/` |
 | Run the tests (no hardware needed) | `make tests` |
 | Simulate a device interactively | `make stub/run` |
 | Show all make commands | `make help` |
