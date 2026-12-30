@@ -9,6 +9,7 @@
 #include "hal/tasks.h"
 #include "hal/zigbee.h"
 #include "cover_cluster.h"
+#include "rejoin_on_press.h"
 #include "zigbee_commands.h"
 
 // ============================================================================
@@ -188,6 +189,7 @@ void cover_switch_cluster_update_present_value(zigbee_cover_switch_cluster *clus
 }
 
 void cover_switch_cluster_on_button_press(zigbee_cover_switch_cluster *cluster) {
+    rejoin_on_press();
     if (cluster->open_button->pressed && cluster->close_button->pressed) {
         cover_switch_cluster_update_present_value(cluster, MULTISTATE_STOP);
     }else if (cluster->open_button->pressed) {

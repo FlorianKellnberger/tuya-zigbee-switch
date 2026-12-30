@@ -28,6 +28,7 @@ Please describe what you are working on, under ## Upcoming
   Every router gets one try, also one that was added later. A router that turned out bad is left out for 3 h, and for 24 h if it is bad again after that. Heavy traffic, e.g. updates of other devices, makes good routers look bad for a while. If all of them are bad, the device goes back to the best one, at most twice in 24 h.
 - Silabs: transmit with 11 dBm like the stock Tuya firmware instead of 3 dBm (SDK default). Routers now hear the device about 8 dB better. Devices that are already joined use it after the update, without pairing again.
 - Silabs EFR32MG21: tune the 38.4 MHz crystal (CTUNE) to 160 like the stock Tuya firmware instead of 140 (SDK default), so the radio is closer to its nominal frequency. Modules with a factory calibration keep their own value.
+- End devices: a button press while the device is out of reach of its network makes it try to rejoin at once instead of waiting for the next regular attempt
 - Diagnostics, read only on the Basic cluster (0xff05-0xff17), to tell a power problem from a radio problem. Only sent when read, never reported:
   - `reset_reason` (Silabs only), `reboot_count`, `reboot_count_relay_on`
   - `hang_address`, `hang_caller` (Silabs only): after a watchdog restart, the program address where the firmware hung and where that code was called from

@@ -1037,6 +1037,17 @@ static void rejoin_kick_ensure(void) {
     }
 }
 
+void hal_zigbee_retry_rejoin(void) {
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK_NO_PARENT ||
+        sl_zigbee_is_performing_rejoin() ||
+        sl_zigbee_af_move_in_progress_cb()) { // Next attempt within 10 s
+        return;
+    }
+    // The kick keeps its schedule and its pause, so pressing a button during a
+    // long outage does not make the device scan more often afterwards
+    sl_zigbee_af_start_move_cb();
+}
+
 static void rejoin_kick_reset(void) {
     if (rejoin_kick_scheduled) {
         rejoin_kick_scheduled = false;
@@ -1048,6 +1059,10 @@ static void rejoin_kick_reset(void) {
 #else
 void hal_zigbee_find_parent(void) {
     hal_zigbee_rejoin();
+}
+
+void hal_zigbee_retry_rejoin(void) {
+    // Routers have no parent
 }
 
 #endif

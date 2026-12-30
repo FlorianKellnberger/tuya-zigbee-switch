@@ -159,6 +159,13 @@ void hal_zigbee_leave_network(void);
 void hal_zigbee_rejoin(void);
 
 /**
+ * Try to rejoin right now if the device lost its parent and is waiting for its
+ * next attempt. Does nothing while it is connected or an attempt is running.
+ * The regular attempts go on as before.
+ */
+void hal_zigbee_retry_rejoin(void);
+
+/**
  * Search for a better parent on request of the user. Silabs end devices on mains
  * power try the strongest other router and go back if it turns out worse. All
  * others only do hal_zigbee_rejoin(). Does nothing if the device is not joined.

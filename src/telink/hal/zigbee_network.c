@@ -207,6 +207,15 @@ void hal_zigbee_rejoin(void) {
     zb_rejoinReqWithBackOff(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
 }
 
+void hal_zigbee_retry_rejoin(void) {
+    if (zb_isDeviceJoinedNwk() || zb_isDeviceFactoryNew()) {
+        return;
+    }
+    // One extra attempt. The stack refuses it while another one is running, and
+    // the backoff timer of zb_rejoinReqWithBackOff() keeps going.
+    zb_rejoinReq(zb_apsChannelMaskGet(), g_bdbAttrs.scanDuration);
+}
+
 void hal_zigbee_find_parent(void) {
     hal_zigbee_rejoin();
 }
