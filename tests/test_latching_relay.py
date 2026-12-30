@@ -324,6 +324,7 @@ def test_latching_nvm_deferred_during_pulse_and_cooldown() -> None:
     # Session 1: configure PREVIOUS mode, turn ON, reboot mid-pulse (t=10 ms)
     with StubProc(device_config=cfg) as proc:
         device = Device(proc)
+        _advance_time(device, 1600)  # Relays are switched off on the first start
         device.write_zigbee_attr(
             endpoint,
             ZCL_CLUSTER_ON_OFF,
@@ -364,6 +365,7 @@ def test_latching_multigang_nvm_deferred_and_coalesced() -> None:
     # then reboot before final cooldown finishes
     with StubProc(device_config=cfg) as proc:
         device = Device(proc)
+        _advance_time(device, 1600)  # Relays are switched off on the first start
         for ep in (1, 2, 3):
             device.write_zigbee_attr(
                 ep,
@@ -404,6 +406,7 @@ def test_latching_pd0_simultaneous_nvm_waits_for_all_pulses() -> None:
     # Session 1: stagger two simultaneous pulses; reboot when ep1 ends but ep2 is still pulsing
     with StubProc(device_config=cfg) as proc:
         device = Device(proc)
+        _advance_time(device, 1600)  # Relays are switched off on the first start
         for ep in (1, 2):
             device.write_zigbee_attr(
                 ep,
@@ -452,6 +455,7 @@ def test_latching_startup_mode_toggle_persists_after_boot_cooldown() -> None:
             ZCL_ATTR_START_UP_ONOFF,
             ZCL_START_UP_ONOFF_SET_ONOFF_TOGGLE,
         )
+        _advance_time(device, 600)  # Relays are switched off on the first start
 
     # Session 2: toggles OFF -> ON on boot; wait past boot pulse + cooldown to persist ON
     with StubProc(device_config=cfg) as proc:
@@ -488,6 +492,7 @@ def test_latching_pd_less_than_lp_and_pulse_cancel(
     capsys.readouterr()
     with StubProc(device_config=cfg) as proc:
         device = Device(proc)
+        _advance_time(device, 1600)  # Relays are switched off on the first start
         device.write_zigbee_attr(
             endpoint,
             ZCL_CLUSTER_ON_OFF,

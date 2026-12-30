@@ -379,6 +379,8 @@ def test_relay_cluster_skips_redundant_nvm_writes(
     capsys.readouterr()
     with StubProc(device_config=device_config) as proc:
         device = Device(proc)
+        if settle_ms:
+            device.step_time(settle_ms)  # Relays are switched off on the first start
         device.write_zigbee_attr(
             endpoint,
             ZCL_CLUSTER_ON_OFF,
