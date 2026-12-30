@@ -39,6 +39,8 @@ Please describe what you are working on, under ## Upcoming
 - Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
   It runs from the 32768 Hz LFRCO on every part, and the SDK's own feed calls (stack, OTA) count too, not only the main loop.
 - Battery devices: the "not connected" LED blinks 30 times instead of forever, so a missing coordinator does not keep the device awake.
+- Battery devices wake up less: the battery is measured once per hour instead of every 5 min, Telink asks for updates every 12 h instead of every 15 min, and plain confirmations from the coordinator no longer start 10 s of fast polling (upstream #613)
+- Latching relays: the relay state is written to flash after the relay pulse, not during it, and only if it changed. The pulse is no longer stretched, and the flash and the coil no longer draw current at the same time (upstream #618)
 
 ### Bugs
 
@@ -53,6 +55,9 @@ Please describe what you are working on, under ## Upcoming
   - Telink: the time jumped back to 0 every ~268 s. A button press at that moment could be detected as a long press or trigger the hold-to-reset, and `uptime` was far too high
   - Very short button presses were ignored: a press now counts after 30 ms instead of 50 ms (`D<N>` in the device config still overrides it)
   - Telink mains end devices: read the buttons after every wake-up, a press during sleep could be missed if the chip lost the interrupt
+  - A missed button release turned a short press into a long press and swallowed the next press. The pin is now read again while the button is held (upstream #549)
+  - Telink: the button interrupt changed the timer list while the main loop could be using it, and a press right before falling asleep could be missed (upstream #617)
+  - Telink: a device that lost its parent started network steering and thereby opened the whole network for joining for 180 s. Now only a device without a network does that (from upstream #555)
   - Silabs: a device config with more clusters/attributes than the endpoint buffers hold overwrote memory, it is now refused
 
 ## 1.1.3

@@ -53,6 +53,15 @@ static void enable_all_gpio_irqs() {
     }
 }
 
+static void gpio_isr_callback(void);
+
+static uint32_t read_pins(void) {
+    uint32_t state = 0;
+
+    drv_gpio_read_all((uint8_t *)&state);
+    return state;
+}
+
 static void ensure_valid_edges() {
     uint32_t current_state = 0;
     uint32_t prev_state    = 0;
@@ -64,8 +73,7 @@ static void ensure_valid_edges() {
             used_pin_mask |= pin_to_mask(info->gpio_pin);
         }
     }
-    drv_gpio_read_all((uint8_t *)&current_state);
-    current_state &= used_pin_mask;
+    current_state = read_pins() & used_pin_mask;
     uint8_t tries = 0;
     do {
         prev_state = current_state;
@@ -79,8 +87,7 @@ static void ensure_valid_edges() {
                            ? GPIO_FALLING_EDGE
                            : GPIO_RISING_EDGE);
         }
-        drv_gpio_read_all((uint8_t *)&current_state);
-        current_state &= used_pin_mask;
+        current_state = read_pins() & used_pin_mask;
         tries++;
     } while (current_state != prev_state && tries < MAX_REARM_TRIES);
 
@@ -93,6 +100,11 @@ static void gpio_dispatch_handler(void *arg) {
 
     u32 r = drv_disable_irq();
     enable_all_gpio_irqs();
+    // A pin that changed after its edge was armed waits for an edge that is
+    // already over, so its next change would be missed. Arm all pins again.
+    if ((read_pins() & armed_pin_mask) != armed_state) {
+        gpio_isr_callback();
+    }
     drv_restore_irq(r);
 
     for (gpio_callback_info_t *info = gpio_callbacks;
@@ -215,11 +227,10 @@ void telink_gpio_reinit_interrupts(void) {
 // the interrupt may be lost while it sleeps. Then the press would be missed, so
 // compare the levels and handle a difference like an interrupt.
 void telink_gpio_check_after_suspend(void) {
-    uint32_t state = 0;
-
-    drv_gpio_read_all((uint8_t *)&state);
+    uint32_t state = read_pins();
 
     u32 irq = drv_disable_irq();
+
     if ((state & armed_pin_mask) != armed_state &&
         gpio_dispatch_task.platform_struct.ev_timer_handle == NULL) {
         gpio_isr_callback();

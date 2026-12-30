@@ -303,6 +303,7 @@ def test_force_rejoin_ignored_when_not_joined() -> None:
         device.step_time(2000)
         assert not _rejoin_requested(device)
 
+
 def steering_started(device: Device) -> bool:
     return device.has_event("zcl_start_network_steering")
 

@@ -94,12 +94,12 @@ static int cmd_parent_check(int argc, char **argv) {
         return -1;
     }
     hal_parent_check_result_t result = {
-        .count       = (uint16_t)strtoul(argv[1], NULL,    0),
-        .parent_rssi = (int8_t)strtol(argv[2],    NULL,    0),
-        .best_rssi   = (int8_t)strtol(argv[3],    NULL,    0),
-        .best_router = (uint16_t)strtoul(argv[4], NULL,    0),
-        .tx_power    = (int8_t)strtol(argv[5],    NULL,    0),
-        .missed_ack  = (uint8_t)strtoul(argv[6],  NULL,    0),
+        .count       = (uint16_t)strtoul(argv[1], NULL, 0),
+        .parent_rssi = (int8_t)strtol(argv[2],    NULL, 0),
+        .best_rssi   = (int8_t)strtol(argv[3],    NULL, 0),
+        .best_router = (uint16_t)strtoul(argv[4], NULL, 0),
+        .tx_power    = (int8_t)strtol(argv[5],    NULL, 0),
+        .missed_ack  = (uint8_t)strtoul(argv[6],  NULL, 0),
     };
     stub_zigbee_parent_check(&result);
     io_res_ok("parent_check");
@@ -153,9 +153,9 @@ static int cmd_net(int argc, char **argv) {
     return 0;
 }
 
-static int cmd_pin(int argc, char **argv) {
+static int cmd_pin_impl(int argc, char **argv, bool silent) {
     if (argc != 3) {
-        fprintf(stderr, "Usage: p <pin> <0|1>\n");
+        fprintf(stderr, "Usage: %s <pin> <0|1>\n", argv[0]);
         io_res_err("usage");
         return -1;
     }
@@ -172,10 +172,24 @@ static int cmd_pin(int argc, char **argv) {
         io_res_err("bad_value=%s", argv[2]);
         return -1;
     }
-    stub_gpio_simulate_input((int)pin, (int)val);
+    if (silent) {
+        stub_gpio_simulate_input_silent((int)pin, (int)val);
+    } else {
+        stub_gpio_simulate_input((int)pin, (int)val);
+    }
     printf("Pin %ld <= %ld\n", pin, val);
     io_res_ok("pin=%ld value=%ld", pin, val);
     return 0;
+}
+
+static int cmd_pin(int argc, char **argv) {
+    return cmd_pin_impl(argc, argv, false);
+}
+
+// Change a pin without triggering its GPIO callback (simulates a missed edge
+// interrupt)
+static int cmd_pin_silent(int argc, char **argv) {
+    return cmd_pin_impl(argc, argv, true);
 }
 
 static int cmd_zcl_list_attrs(int argc, char **argv) {
@@ -415,26 +429,27 @@ static int cmd_set_battery_voltage(int argc, char **argv) {
 
 /* Command table */
 static const SimpleReplCommand kCmds[] = {
-    { "machine",             cmd_machine                               },
-    { "help",                cmd_help                                  },
-    { "s",                   cmd_status                                },
-    { "status",              cmd_status                                },
-    { "net",                 cmd_net                                   },
-    { "set_pin",             cmd_pin                                   },
-    { "read_pin",            cmd_read_pin                              },
-    { "zcl_read",            cmd_zcl_read                              },
-    { "zcl_write",           cmd_zcl_write                             },
-    { "zcl_list_attrs",      cmd_zcl_list_attrs                        },
-    { "zcl_cmd",             cmd_zcl_cmd                               },
-    { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity                   },
-    { "freeze_time",         cmd_freeze_time                           },
-    { "step_time",           cmd_step_time                             },
-    { "set_battery_voltage", cmd_set_battery_voltage                   },
-    { "parent_lost",         cmd_parent_lost                           },
-    { "parent_switched",     cmd_parent_switched                       },
-    { "parent_check",        cmd_parent_check                          },
-    { "q",                   cmd_quit                                  },
-    { "quit",                cmd_quit                                  },
+    { "machine",             cmd_machine             },
+    { "help",                cmd_help                },
+    { "s",                   cmd_status              },
+    { "status",              cmd_status              },
+    { "net",                 cmd_net                 },
+    { "set_pin",             cmd_pin                 },
+    { "set_pin_silent",      cmd_pin_silent          },
+    { "read_pin",            cmd_read_pin            },
+    { "zcl_read",            cmd_zcl_read            },
+    { "zcl_write",           cmd_zcl_write           },
+    { "zcl_list_attrs",      cmd_zcl_list_attrs      },
+    { "zcl_cmd",             cmd_zcl_cmd             },
+    { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity },
+    { "freeze_time",         cmd_freeze_time         },
+    { "step_time",           cmd_step_time           },
+    { "set_battery_voltage", cmd_set_battery_voltage },
+    { "parent_lost",         cmd_parent_lost         },
+    { "parent_switched",     cmd_parent_switched     },
+    { "parent_check",        cmd_parent_check        },
+    { "q",                   cmd_quit                },
+    { "quit",                cmd_quit                },
 };
 
 const SimpleReplCommand *commands_table(void) {
