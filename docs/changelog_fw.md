@@ -37,11 +37,16 @@ Please describe what you are working on, under ## Upcoming
   - `missed_ack` (Silabs end devices only): share of transmissions in % that the parent did not acknowledge since the previous parent check, i.e. how well the parent hears the device
   - `supply_voltage`, `supply_min_relay_off`, `supply_min_relay_on` (Silabs only, not on battery devices)
 - Silabs: hardware watchdog (~8 s). A hung device now restarts on its own instead of staying dead until power cycled.
+  It runs from the 32768 Hz LFRCO on every part, and the SDK's own feed calls (stack, OTA) count too, not only the main loop.
+- Battery devices: the "not connected" LED blinks 30 times instead of forever, so a missing coordinator does not keep the device awake.
 
 ### Bugs
 
 - **Fixed**
-  - Silabs end devices did not rejoin by themselves after the coordinator/parent was offline for more than ~40 s (only a button press brought them back). The rejoin attempt limit was 4, and the following network steering got stuck in the "no parent" state
+  - Silabs end devices did not rejoin by themselves after the coordinator/parent was offline for more than ~40 s (only a button press brought them back). The rejoin attempt limit was 4, and the following network steering got stuck in the "no parent" state.
+    Now the SDK tries 4 times as usual, then the rejoin restarts with a pause that doubles every time, up to 2 min on mains and 15 min on battery devices (instead of every 10 s forever, which drained coin cells)
+  - Silabs: network steering started again right away after it found no network (e.g. no permit join), now it waits 10 s, doubled up to 60 s. A steering that never reports back is stopped after 4 min instead of blocking all further attempts
+  - Too long device configs wrote past the internal arrays. Entries without room are now skipped and endpoints that do not fit are left out; endpoint 1 always keeps Basic and OTA, so the config can be fixed over Zigbee
   - Latching relay on, but state and LED off after a restart (e.g. an update), if no relay setting was ever changed: the startup mode was not applied. Now the relay is really switched off, or set `power_on_behavior` to `previous` to keep it on
   - Silabs end devices gave up on their parent after only 3 unanswered polls (~0.3 s) and rejoined. Now 8 polls, 250 ms apart (~2 s), like the Tuya stock firmware
   - Silabs timing (button long press, poll control, ...) broke after ~36 h uptime, when the 32-bit sleeptimer tick wrapped

@@ -85,21 +85,8 @@ void hal_zigbee_init(hal_zigbee_endpoint *endpoints, uint8_t endpoints_cnt) {
     hal_endpoints     = endpoints;
     hal_endpoints_cnt = endpoints_cnt;
 
-    // Refuse a config that does not fit instead of writing past the buffers
-    int total_clusters = 0;
-    int total_attrs    = 0;
-    for (int i = 0; i < endpoints_cnt; i++) {
-        total_clusters += endpoints[i].cluster_count;
-        for (int j = 0; j < endpoints[i].cluster_count; j++) {
-            total_attrs += endpoints[i].clusters[j].attribute_count;
-        }
-    }
-    if (total_clusters > MAX_CLUSTERS || total_attrs > MAX_ATTRS) {
-        printf("ZIGBEE: config too big (clusters %d/%d, attrs %d/%d)\r\n",
-               total_clusters, MAX_CLUSTERS, total_attrs, MAX_ATTRS);
-        return;
-    }
-
+    // Disable all endpoints of the ZAP config first: the ones not set up below
+    // must not show up without a model id
     for (int i = 0; i < ZCL_FIXED_ENDPOINT_COUNT; i++) {
         sl_zigbee_af_endpoint_enable_disable(sli_zigbee_af_endpoints[i].endpoint,
                                              false);
@@ -126,8 +113,20 @@ void hal_zigbee_init(hal_zigbee_endpoint *endpoints, uint8_t endpoints_cnt) {
         endpoint_type_ptr->endpointSize = 0;
 
         hal_zigbee_cluster *clusters = endpoints[i].clusters;
+        bool full = false;
 
         for (int j = 0; j < endpoints[i].cluster_count; j++) {
+            // Stop instead of writing past the buffers. Endpoint 1 starts with
+            // Basic and OTA, so the device stays reachable to fix its config.
+            if (cluster_ptr - clusters_buffer >= MAX_CLUSTERS ||
+                (attr_ptr - attributes_buffer) + clusters[j].attribute_count >
+                MAX_ATTRS) {
+                printf("ZIGBEE: config too big, endpoint %d cut at cluster %d\r\n",
+                       endpoints[i].endpoint, j);
+                endpoint_type_ptr->clusterCount = j;
+                full = true;
+                break;
+            }
             cluster_ptr->clusterId      = clusters[j].cluster_id;
             cluster_ptr->clusterSize    = 0;
             cluster_ptr->attributeCount = clusters[j].attribute_count;
@@ -158,9 +157,14 @@ void hal_zigbee_init(hal_zigbee_endpoint *endpoints, uint8_t endpoints_cnt) {
             cluster_ptr++;
         }
 
-        sl_zigbee_af_endpoint_enable_disable(sli_zigbee_af_endpoints[i].endpoint,
-                                             true);
+        if (endpoint_type_ptr->clusterCount > 0) {
+            sl_zigbee_af_endpoint_enable_disable(
+                sli_zigbee_af_endpoints[i].endpoint, true);
+        }
         endpoint_type_ptr++;
+        if (full) {
+            break;
+        }
     }
 }
 
@@ -231,10 +235,16 @@ sl_zigbee_af_status_t sl_zigbee_af_external_attribute_write_cb(
 
 static bool network_steering_in_progress = false;
 
+static void steering_network_up(void);
+
 #ifdef END_DEVICE
 // Provided by the zigbee_end_device_support component (end-device-move.c)
 bool sl_zigbee_af_start_move_cb(void);
 bool sl_zigbee_af_move_in_progress_cb(void);
+
+static void rejoin_kick_ensure(void);
+static void rejoin_kick_reset(void);
+
 #endif
 
 hal_zigbee_network_status_t hal_zigbee_get_network_status() {
@@ -244,11 +254,13 @@ hal_zigbee_network_status_t hal_zigbee_get_network_status() {
         return HAL_ZIGBEE_NETWORK_JOINED;
     } else if (ns == SL_ZIGBEE_JOINING_NETWORK || network_steering_in_progress) {
         return HAL_ZIGBEE_NETWORK_JOINING;
+
 #ifdef END_DEVICE
-    } else if (ns == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT &&
-               (sl_zigbee_is_performing_rejoin() ||
-                sl_zigbee_af_move_in_progress_cb())) {
-        // Lost the parent, the SDK is rejoining (moving) on its own
+    } else if (ns == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+        // Lost the parent, but still has the network: the SDK rejoins (moves)
+        // and the rejoin kick restarts it after the SDK gave up. Network
+        // steering must not start here, it would never complete.
+        rejoin_kick_ensure();
         return HAL_ZIGBEE_NETWORK_JOINING;
 #endif
     } else {
@@ -272,6 +284,7 @@ void hal_register_on_network_status_change_callback(
 
 #ifdef END_DEVICE
 static void parent_check_start(void);
+
 #endif
 
 // Same as the stock Tuya firmware (read from several flash dumps)
@@ -284,8 +297,14 @@ void sl_zigbee_af_stack_status_cb(sl_status_t status) {
         if (sl_zigbee_get_radio_power() != TX_POWER_DBM) {
             sl_zigbee_set_radio_power(TX_POWER_DBM);
         }
+        steering_network_up();
 #ifdef END_DEVICE
+        rejoin_kick_reset();
         parent_check_start();
+    } else if (sl_zigbee_af_network_state() ==
+               SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+        // Parent lost: the SDK rejoins a few times, the kick takes over after
+        rejoin_kick_ensure();
 #endif
     }
     notify_network_status_change();
@@ -321,7 +340,7 @@ void hal_zigbee_register_on_poll_callback(hal_poll_callback_t callback) {
 #ifdef END_DEVICE
 static bool parent_lost = false;
 
-#define POLLS_PER_CALLBACK    8
+#define POLLS_PER_CALLBACK               8
 
 // Short poll interval while messages are pending, same as in main.c
 #define SHORT_POLL_INTERVAL_MS           100
@@ -349,8 +368,8 @@ static uint8_t missed_ack_take(void) {
     uint32_t sent    = polls_sent + retries;
     uint32_t missed  = polls_failed + retries;
 
-    polls_sent   = 0;
-    polls_failed = 0;
+    polls_sent          = 0;
+    polls_failed        = 0;
     missed_ack_reliable = sent >= MISSED_ACK_MIN_SENT;
     return sent == 0 ? HAL_NO_MISSED_ACK : (uint8_t)(missed * 100 / sent);
 }
@@ -389,6 +408,7 @@ bool sl_zigbee_af_end_device_support_lost_parent_connectivity_cb(void) {
     }
     return false; // Let the SDK rejoin
 }
+
 #endif
 
 void hal_zigbee_leave_network() {
@@ -436,22 +456,22 @@ void hal_zigbee_rejoin() {
 #define PARENT_CHECK_BATTERY_INTERVAL_MS    (60UL * 60 * 1000)
 #define PARENT_CHECK_BATTERY_POLL_MS        10000 // Polls slower: on battery
 #define PARENT_CHECK_SCAN_GAP_MS            500
-#define PARENT_CHECK_SCANS                  4  // Needed for a decision to move
-#define PARENT_CHECK_SCAN_DURATION          3  // 138 ms, same as the stack's rejoin
+#define PARENT_CHECK_SCANS                  4     // Needed for a decision to move
+#define PARENT_CHECK_SCAN_DURATION          3     // 138 ms, same as the stack's rejoin
 #define PARENT_CHECK_MAX_SCAN_MS            1000
 #define PARENT_CHECK_MIN_GAIN_DB            10
-#define PARENT_CHECK_MAX_REJOINS            3  // Then keep the parent, whatever it is
+#define PARENT_CHECK_MAX_REJOINS            3                      // Then keep the parent, whatever it is
 #define PARENT_CHECK_PAUSE_MS               (6UL * 60 * 60 * 1000) // ... for this long
 #define NO_RSSI                             HAL_NO_RSSI
 #define NO_SENDER                           0xFFFF
-#define MISSED_ACK_LIMIT                    15 // %, average of ...
-#define MISSED_ACK_CHECKS                   12 // ... this many checks (1 h)
-#define MISSED_ACK_TRY_CHECKS               3  // Enough after find_new_parent
-#define MISSED_ACK_CALM                     10 // %, a check below is a good one
-#define MISSED_ACK_MAX_CALM_CHECKS          2  // More: the parent itself is good
+#define MISSED_ACK_LIMIT                    15    // %, average of ...
+#define MISSED_ACK_CHECKS                   12    // ... this many checks (1 h)
+#define MISSED_ACK_TRY_CHECKS               3     // Enough after find_new_parent
+#define MISSED_ACK_CALM                     10    // %, a check below is a good one
+#define MISSED_ACK_MAX_CALM_CHECKS          2     // More: the parent itself is good
 #define MISSED_ACK_MIN_RSSI                 (-75) // Of the router to move to
-#define MISSED_ACK_MIN_GAIN                 5  // %, to go back to a bad router
-#define MISSED_ACK_MAX_RETURNS              2  // To a bad router, per period
+#define MISSED_ACK_MIN_GAIN                 5     // %, to go back to a bad router
+#define MISSED_ACK_MAX_RETURNS              2     // To a bad router, per period
 #define MISSED_ACK_PERIOD_MS                (24UL * 60 * 60 * 1000)
 #define MISSED_ACK_RETRY_MS                 (3UL * 60 * 60 * 1000)
 #define MISSED_ACK_REJOIN_MS                3000 // Longer than the rejoin scan
@@ -466,27 +486,27 @@ typedef struct {
     uint32_t since_ms;
 } bad_router_t;
 
-static hal_task_t parent_check_task;
-static uint8_t    parent_check_scans_left  = 0;
-static uint8_t    parent_check_scans_done  = 0;
-static uint8_t    parent_check_rejoins     = 0;
-static bool       parent_check_scanning    = false;
-static uint16_t   parent_check_sender      = NO_SENDER;
-static int8_t     parent_check_parent_rssi = NO_RSSI;
-static int8_t     parent_check_best_rssi   = NO_RSSI; // Best other router
-static uint16_t   parent_check_best_id     = NO_SENDER;
-static uint16_t   parent_check_count       = 0;
-static uint32_t   parent_check_scan_ms     = 0;
-static bool       parent_check_moving      = false;
-static uint16_t   parent_check_old_parent  = 0;
+static hal_task_t   parent_check_task;
+static uint8_t      parent_check_scans_left  = 0;
+static uint8_t      parent_check_scans_done  = 0;
+static uint8_t      parent_check_rejoins     = 0;
+static bool         parent_check_scanning    = false;
+static uint16_t     parent_check_sender      = NO_SENDER;
+static int8_t       parent_check_parent_rssi = NO_RSSI;
+static int8_t       parent_check_best_rssi   = NO_RSSI; // Best other router
+static uint16_t     parent_check_best_id     = NO_SENDER;
+static uint16_t     parent_check_count       = 0;
+static uint32_t     parent_check_scan_ms     = 0;
+static bool         parent_check_moving      = false;
+static uint16_t     parent_check_old_parent  = 0;
 static uint8_t      missed_ack_values[MISSED_ACK_CHECKS]; // Of the last checks
 static uint8_t      missed_ack_count     = 0;
-static uint8_t      missed_ack_returns   = 0; // In the current period
-static uint32_t     missed_ack_period_ms = 0; // Start of the period
-static uint16_t     move_target          = NO_SENDER; // Set during a move
-static uint32_t     move_ms              = 0;
+static uint8_t      missed_ack_returns   = 0;             // In the current period
+static uint32_t     missed_ack_period_ms = 0;             // Start of the period
+static uint16_t     move_target          = NO_SENDER;     // Set during a move
+static uint32_t     move_ms = 0;
 static bad_router_t bad_routers[MAX_BAD_ROUTERS];
-static uint8_t      bad_routers_cnt      = 0;
+static uint8_t      bad_routers_cnt       = 0;
 static bool         find_parent_requested = false; // By the user
 static bool         find_parent_trying    = false; // New parent not judged yet
 
@@ -573,8 +593,8 @@ static void parent_check_schedule_next(void) {
 static void parent_check_scan_handler(
     sl_zigbee_af_plugin_scan_dispatch_scan_results_t *results) {
     if (!sl_zigbee_af_scan_dispatch_scan_results_are_complete(results)) {
-        uint8_t  own_pan_id[EXTENDED_PAN_ID_SIZE];
-        uint16_t sender = parent_check_sender;
+        uint8_t       own_pan_id[EXTENDED_PAN_ID_SIZE];
+        uint16_t      sender = parent_check_sender;
         bad_router_t *bad_router;
 
         parent_check_sender = NO_SENDER;
@@ -684,9 +704,9 @@ static void missed_ack_add(uint8_t missed_ack) {
 
 // Of the last checks with this parent, HAL_NO_MISSED_ACK if there was none
 static uint8_t missed_ack_average(void) {
-    uint8_t  count = missed_ack_count < MISSED_ACK_CHECKS ? missed_ack_count
+    uint8_t count = missed_ack_count < MISSED_ACK_CHECKS ? missed_ack_count
                                                           : MISSED_ACK_CHECKS;
-    uint16_t sum   = 0;
+    uint16_t sum = 0;
 
     if (count == 0) {
         return HAL_NO_MISSED_ACK;
@@ -843,7 +863,7 @@ static void parent_check_handler(void *arg) {
     if (parent_check_scans_left > 0) {
         sl_zigbee_af_plugin_scan_dispatch_scan_data_t scan = {
             .scanType    = SL_ZIGBEE_ACTIVE_SCAN,
-            .channelMask = 0, // Current channel
+            .channelMask =                          0, // Current channel
             .duration    = PARENT_CHECK_SCAN_DURATION,
             .handler     = parent_check_scan_handler,
         };
@@ -913,7 +933,7 @@ static void parent_check_start(void) {
     move_target           = NO_SENDER;
     missed_ack_count      = 0;
     find_parent_requested = false; // This is a new connection already
-    (void)missed_ack_take(); // Only count the new parent
+    (void)missed_ack_take();       // Only count the new parent
     parent_check_schedule(PARENT_CHECK_SCANS, PARENT_CHECK_DELAY_MS);
 }
 
@@ -938,6 +958,60 @@ void hal_zigbee_find_parent(void) {
     hal_tasks_schedule(&parent_check_task, PARENT_CHECK_SCAN_GAP_MS); // Now
 }
 
+// Rejoin kick: the SDK gives up rejoining after SL_ZIGBEE_AF_REJOIN_ATTEMPTS_MAX
+// attempts 10 s apart (SDK default 4, about 40 s). Restart it after a pause
+// that doubles every time, so a long outage of the parent (e.g. the
+// coordinator) does not mean a full channel scan every 10 s. Mains devices
+// try at least every 2 min, battery devices every 15 min.
+#define REJOIN_KICK_MIN_MS            (60UL * 1000) // The SDK is done by then
+#define REJOIN_KICK_MAX_MS            (2UL * 60 * 1000)
+#define REJOIN_KICK_BATTERY_MAX_MS    (15UL * 60 * 1000)
+
+static hal_task_t rejoin_kick_task;
+static bool       rejoin_kick_scheduled = false;
+static uint32_t   rejoin_kick_delay_ms  = REJOIN_KICK_MIN_MS;
+
+static void rejoin_kick_handler(void *arg) {
+    (void)arg;
+    rejoin_kick_scheduled = false;
+    if (sl_zigbee_af_network_state() != SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
+        return;
+    }
+    if (!sl_zigbee_is_performing_rejoin() &&
+        !sl_zigbee_af_move_in_progress_cb()) {
+        printf("Still no parent, rejoining again\r\n");
+        sl_zigbee_af_start_move_cb();
+    }
+    uint32_t max_ms = parent_check_on_battery() ? REJOIN_KICK_BATTERY_MAX_MS
+                                                : REJOIN_KICK_MAX_MS;
+    rejoin_kick_delay_ms = rejoin_kick_delay_ms * 2 > max_ms
+                             ? max_ms : rejoin_kick_delay_ms * 2;
+    rejoin_kick_ensure();
+}
+
+static void rejoin_kick_ensure(void) {
+    static bool initialized = false;
+
+    if (!initialized) {
+        initialized = true;
+        rejoin_kick_task.handler = rejoin_kick_handler;
+        rejoin_kick_task.arg     = NULL;
+        hal_tasks_init(&rejoin_kick_task);
+    }
+    if (!rejoin_kick_scheduled) {
+        rejoin_kick_scheduled = true;
+        hal_tasks_schedule(&rejoin_kick_task, rejoin_kick_delay_ms);
+    }
+}
+
+static void rejoin_kick_reset(void) {
+    if (rejoin_kick_scheduled) {
+        rejoin_kick_scheduled = false;
+        hal_tasks_unschedule(&rejoin_kick_task);
+    }
+    rejoin_kick_delay_ms = REJOIN_KICK_MIN_MS;
+}
+
 #else
 void hal_zigbee_find_parent(void) {
     hal_zigbee_rejoin();
@@ -945,25 +1019,85 @@ void hal_zigbee_find_parent(void) {
 
 #endif
 
-#define STEERING_RETRY_DELAY_MS    10000
+// Network steering normally ends with sl_zigbee_af_network_steering_complete_cb(),
+// but not on every error path of the SDK. Without a timeout the flag would block
+// every further attempt.
+#define STEERING_TIMEOUT_MS      (240UL * 1000)
+// Pause after steering found no network or could not start, doubled after
+// every failed attempt
+#define STEERING_RETRY_MIN_MS    (10UL * 1000)
+#define STEERING_RETRY_MAX_MS    (60UL * 1000)
+
+static hal_task_t steering_timeout_task;
+static hal_task_t steering_retry_task;
+static bool       steering_retry_wait = false;
+static uint32_t   steering_retry_ms   = STEERING_RETRY_MIN_MS;
+
+static void steering_timeout_handler(void *arg);
+static void steering_retry_handler(void *arg);
+
+static void steering_init(void) {
+    static bool initialized = false;
+
+    if (!initialized) {
+        initialized = true;
+        steering_timeout_task.handler = steering_timeout_handler;
+        steering_timeout_task.arg     = NULL;
+        hal_tasks_init(&steering_timeout_task);
+        steering_retry_task.handler = steering_retry_handler;
+        steering_retry_task.arg     = NULL;
+        hal_tasks_init(&steering_retry_task);
+    }
+}
+
+static void steering_retry_handler(void *arg) {
+    (void)arg;
+    steering_retry_wait = false;
+}
+
+static void steering_failed(void) {
+    steering_retry_wait = true;
+    hal_tasks_schedule(&steering_retry_task, steering_retry_ms);
+    steering_retry_ms = steering_retry_ms * 2 > STEERING_RETRY_MAX_MS
+                          ? STEERING_RETRY_MAX_MS : steering_retry_ms * 2;
+}
+
+static void steering_timeout_handler(void *arg) {
+    (void)arg;
+    if (!network_steering_in_progress) {
+        return;
+    }
+    printf("Network steering timed out\r\n");
+    // Ends with the complete callback, unless the plugin itself thinks that
+    // steering is not running anymore
+    if (sl_zigbee_af_network_steering_stop() != SL_STATUS_OK &&
+        network_steering_in_progress) {
+        network_steering_in_progress = false;
+        steering_failed();
+        notify_network_status_change();
+    }
+}
+
+// Joined by any path (steering, rejoin, restart with a stored network)
+static void steering_network_up(void) {
+    steering_init();
+    network_steering_in_progress = false;
+    hal_tasks_unschedule(&steering_timeout_task);
+    hal_tasks_unschedule(&steering_retry_task);
+    steering_retry_wait = false;
+    steering_retry_ms   = STEERING_RETRY_MIN_MS;
+}
 
 void hal_zigbee_start_network_steering() {
-    static uint32_t last_failed_ms = 0;
-    static bool     has_failed     = false;
-
-    if (network_steering_in_progress) {
+    if (network_steering_in_progress || steering_retry_wait) {
         return;
     }
 
 #ifdef END_DEVICE
-    // Still commissioned but lost the parent (e.g. coordinator was offline).
-    // Network steering would only broadcast a permit join in this state and
-    // never call the complete callback, so restart the rejoin (move) instead.
+    // Lost the parent but still commissioned: steering would only broadcast a
+    // permit join here and never complete. The rejoin kick handles it.
     if (sl_zigbee_af_network_state() == SL_ZIGBEE_JOINED_NETWORK_NO_PARENT) {
-        if (!sl_zigbee_is_performing_rejoin() &&
-            !sl_zigbee_af_move_in_progress_cb()) {
-            sl_zigbee_af_start_move_cb();
-        }
+        rejoin_kick_ensure();
         return;
     }
 #endif
@@ -972,17 +1106,15 @@ void hal_zigbee_start_network_steering() {
         return;
     }
 
-    uint32_t now = halCommonGetInt32uMillisecondTick();
-    if (has_failed && (now - last_failed_ms) < STEERING_RETRY_DELAY_MS) {
-        return;
-    }
-
+    steering_init();
     sl_status_t st = sl_zigbee_af_network_steering_start();
-    // Only wait for the complete callback if steering really started,
-    // otherwise the flag would stay set forever and block all retries.
+    // Only wait for the complete callback if steering really started
     network_steering_in_progress = (st == SL_STATUS_OK);
-    has_failed     = (st != SL_STATUS_OK);
-    last_failed_ms = now;
+    if (network_steering_in_progress) {
+        hal_tasks_schedule(&steering_timeout_task, STEERING_TIMEOUT_MS);
+    } else {
+        steering_failed();
+    }
 }
 
 // Network steering complete callback
@@ -990,11 +1122,16 @@ void sl_zigbee_af_network_steering_complete_cb(sl_status_t status,
                                                uint8_t totalBeacons,
                                                uint8_t joinAttempts,
                                                uint8_t finalState) {
-    (void)status;
     (void)totalBeacons;
     (void)joinAttempts;
     (void)finalState;
+    steering_init();
     network_steering_in_progress = false;
+    hal_tasks_unschedule(&steering_timeout_task);
+    if (status != SL_STATUS_OK) {
+        // E.g. no beacons: do not scan all channels again right away
+        steering_failed();
+    }
 
     notify_network_status_change();
 }

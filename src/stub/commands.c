@@ -88,16 +88,17 @@ static int cmd_parent_switched(int argc, char **argv) {
 
 static int cmd_parent_check(int argc, char **argv) {
     if (argc != 7) {
-        io_res_err("usage: parent_check <count> <parent_rssi> <best_rssi> <best_router> <tx_power> <missed_ack>");
+        io_res_err(
+            "usage: parent_check <count> <parent_rssi> <best_rssi> <best_router> <tx_power> <missed_ack>");
         return -1;
     }
     hal_parent_check_result_t result = {
-        .count       = (uint16_t)strtoul(argv[1], NULL, 0),
-        .parent_rssi = (int8_t)strtol(argv[2],    NULL, 0),
-        .best_rssi   = (int8_t)strtol(argv[3],    NULL, 0),
-        .best_router = (uint16_t)strtoul(argv[4], NULL, 0),
-        .tx_power    = (int8_t)strtol(argv[5],    NULL, 0),
-        .missed_ack  = (uint8_t)strtoul(argv[6],  NULL, 0),
+        .count       = (uint16_t)strtoul(argv[1], NULL,    0),
+        .parent_rssi = (int8_t)strtol(argv[2],    NULL,    0),
+        .best_rssi   = (int8_t)strtol(argv[3],    NULL,    0),
+        .best_router = (uint16_t)strtoul(argv[4], NULL,    0),
+        .tx_power    = (int8_t)strtol(argv[5],    NULL,    0),
+        .missed_ack  = (uint8_t)strtoul(argv[6],  NULL,    0),
     };
     stub_zigbee_parent_check(&result);
     io_res_ok("parent_check");
@@ -409,26 +410,26 @@ static int cmd_set_battery_voltage(int argc, char **argv) {
 
 /* Command table */
 static const SimpleReplCommand kCmds[] = {
-    { "machine",             cmd_machine             },
-    { "help",                cmd_help                },
-    { "s",                   cmd_status              },
-    { "status",              cmd_status              },
-    { "net",                 cmd_net                 },
-    { "set_pin",             cmd_pin                 },
-    { "read_pin",            cmd_read_pin            },
-    { "zcl_read",            cmd_zcl_read            },
-    { "zcl_write",           cmd_zcl_write           },
-    { "zcl_list_attrs",      cmd_zcl_list_attrs      },
-    { "zcl_cmd",             cmd_zcl_cmd             },
-    { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity },
-    { "freeze_time",         cmd_freeze_time         },
-    { "step_time",           cmd_step_time           },
-    { "set_battery_voltage", cmd_set_battery_voltage },
-    { "parent_lost",         cmd_parent_lost         },
-    { "parent_switched",     cmd_parent_switched     },
-    { "parent_check",        cmd_parent_check        },
-    { "q",                   cmd_quit                },
-    { "quit",                cmd_quit                },
+    { "machine",             cmd_machine                               },
+    { "help",                cmd_help                                  },
+    { "s",                   cmd_status                                },
+    { "status",              cmd_status                                },
+    { "net",                 cmd_net                                   },
+    { "set_pin",             cmd_pin                                   },
+    { "read_pin",            cmd_read_pin                              },
+    { "zcl_read",            cmd_zcl_read                              },
+    { "zcl_write",           cmd_zcl_write                             },
+    { "zcl_list_attrs",      cmd_zcl_list_attrs                        },
+    { "zcl_cmd",             cmd_zcl_cmd                               },
+    { "zcl_cmd_no_activity", cmd_zcl_cmd_no_activity                   },
+    { "freeze_time",         cmd_freeze_time                           },
+    { "step_time",           cmd_step_time                             },
+    { "set_battery_voltage", cmd_set_battery_voltage                   },
+    { "parent_lost",         cmd_parent_lost                           },
+    { "parent_switched",     cmd_parent_switched                       },
+    { "parent_check",        cmd_parent_check                          },
+    { "q",                   cmd_quit                                  },
+    { "quit",                cmd_quit                                  },
 };
 
 const SimpleReplCommand *commands_table(void) {

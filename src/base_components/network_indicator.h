@@ -18,4 +18,8 @@ void network_indicator_commission_success(network_indicator_t *indicator);
 
 void network_indicator_not_connected(network_indicator_t *indicator);
 
+// Blinks only this many times, e.g. on battery devices
+void network_indicator_not_connected_times(network_indicator_t *indicator,
+                                           uint16_t times);
+
 #endif
