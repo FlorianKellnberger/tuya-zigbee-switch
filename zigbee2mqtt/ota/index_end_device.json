@@ -2139,5 +2139,16 @@
       "_TZ3000_axpdxqgu",
       "axpdxqgu"
     ]
+  },
+  {
+    "fileName": "ir-blaster-1.0.0.ota",
+    "fileVersion": 16777216,
+    "fileSize": 246910,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-ir-blaster/ir-blaster-1.0.0.ota",
+    "imageType": 58628,
+    "manufacturerCode": 4169,
+    "sha512": "7ea38be972a6430e69a9fabf56212e5900ddd901d435bb7385c9d2a21b62a6c9f1ed1b49b7ae35318bd4e957b54388733582420de1984382e34ccf6ec1107624",
+    "otaHeaderString": "ZS06 IR blaster\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "modelId": "ZS06-IR-BLASTER"
   }
 ]
