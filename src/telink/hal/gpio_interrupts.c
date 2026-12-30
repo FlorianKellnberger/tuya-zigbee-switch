@@ -2,8 +2,11 @@
 #include "tl_common.h"
 #pragma pack(pop)
 
+#include "telink_size_t_hack.h"
+
 #include "hal/gpio.h"
 #include "hal/tasks.h"
+#include "hal/telink_zigbee_hal.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -26,6 +29,7 @@ typedef struct {
 
 static gpio_callback_info_t gpio_callbacks[MAX_GPIO_CALLBACKS];
 static hal_task_t           gpio_dispatch_task;
+static volatile bool        gpio_irq_pending = false;
 
 // Pins with a callback, and the levels the interrupt edges are armed for
 static uint32_t armed_pin_mask = 0;
@@ -49,6 +53,15 @@ static void enable_all_gpio_irqs() {
     }
 }
 
+static void gpio_isr_callback(void);
+
+static uint32_t read_pins(void) {
+    uint32_t state = 0;
+
+    drv_gpio_read_all((uint8_t *)&state);
+    return state;
+}
+
 static void ensure_valid_edges() {
     uint32_t current_state = 0;
     uint32_t prev_state    = 0;
@@ -60,8 +73,7 @@ static void ensure_valid_edges() {
             used_pin_mask |= pin_to_mask(info->gpio_pin);
         }
     }
-    drv_gpio_read_all((uint8_t *)&current_state);
-    current_state &= used_pin_mask;
+    current_state = read_pins() & used_pin_mask;
     uint8_t tries = 0;
     do {
         prev_state = current_state;
@@ -75,8 +87,7 @@ static void ensure_valid_edges() {
                            ? GPIO_FALLING_EDGE
                            : GPIO_RISING_EDGE);
         }
-        drv_gpio_read_all((uint8_t *)&current_state);
-        current_state &= used_pin_mask;
+        current_state = read_pins() & used_pin_mask;
         tries++;
     } while (current_state != prev_state && tries < MAX_REARM_TRIES);
 
@@ -86,7 +97,15 @@ static void ensure_valid_edges() {
 
 static void gpio_dispatch_handler(void *arg) {
     ensure_valid_edges();
+
+    u32 r = drv_disable_irq();
     enable_all_gpio_irqs();
+    // A pin that changed after its edge was armed waits for an edge that is
+    // already over, so its next change would be missed. Arm all pins again.
+    if ((read_pins() & armed_pin_mask) != armed_state) {
+        gpio_isr_callback();
+    }
+    drv_restore_irq(r);
 
     for (gpio_callback_info_t *info = gpio_callbacks;
          info < gpio_callbacks + MAX_GPIO_CALLBACKS; info++) {
@@ -100,13 +119,31 @@ static void gpio_dispatch_handler(void *arg) {
 static u8 pause = 3;
 
 static void gpio_isr_callback(void) {
-    // Schedule with small delay, and disable further IRQs until dispatched
-    // So that constantly bouncing pins don't flood the system with interrupts
-    hal_tasks_schedule(&gpio_dispatch_task, pause);
-    pause = (pause * 3) % 7; // Avoid constant delay to reduce chance of
-                             // repeated collisions if bounces are periodic
-                             // e.g. AC mains hum
+    // Disable further IRQs until dispatched so constantly bouncing pins don't
+    // flood the system, and defer task scheduling to main-loop context because
+    // ev_timer is not ISR-safe.
     disable_all_gpio_irqs();
+    gpio_irq_pending = true;
+}
+
+void telink_gpio_poll_irq(void) {
+    u32  r       = drv_disable_irq();
+    bool pending = gpio_irq_pending;
+
+    gpio_irq_pending = false;
+    drv_restore_irq(r);
+
+    if (pending) {
+        // Schedule with small delay; vary delay (1..6 ms) to reduce chance of
+        // repeated collisions with periodic noise such as AC mains hum.
+        hal_tasks_schedule(&gpio_dispatch_task, pause);
+        pause = (pause * 3) % 7;
+    }
+}
+
+bool telink_gpio_irq_pending(void) {
+    return gpio_irq_pending ||
+           ((irq_get_src() & irq_get_mask() & FLD_IRQ_GPIO_EN) != 0);
 }
 
 static void gpio_dispatch_init(void) {
@@ -180,6 +217,7 @@ void hal_gpio_unreg_callback(hal_gpio_pin_t gpio_pin) {
 
 void telink_gpio_reinit_interrupts(void) {
     // Reset ISR flag so it gets reconfigured (SFRs lost during deep retention)
+    gpio_irq_pending   = false;
     is_isr_initialized = false;
     init_isr();
     gpio_dispatch_handler(NULL); // Trigger all, as we may slept through gpio change
@@ -189,11 +227,10 @@ void telink_gpio_reinit_interrupts(void) {
 // the interrupt may be lost while it sleeps. Then the press would be missed, so
 // compare the levels and handle a difference like an interrupt.
 void telink_gpio_check_after_suspend(void) {
-    uint32_t state = 0;
-
-    drv_gpio_read_all((uint8_t *)&state);
+    uint32_t state = read_pins();
 
     u32 irq = drv_disable_irq();
+
     if ((state & armed_pin_mask) != armed_state &&
         gpio_dispatch_task.platform_struct.ev_timer_handle == NULL) {
         gpio_isr_callback();

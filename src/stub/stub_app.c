@@ -89,9 +89,11 @@ void stub_app_print_help(void) {
     puts("  machine on|off                        - Set machine mode");
     puts("  help                                  - Show this help");
     puts("  s, status                             - Show device status");
-    puts(
-        "  net                                   - Toggle network joined status");
+    puts("  net <0|1|2> [0|1]                     - Set network status [and network "
+         "data]");
     puts("  set_pin <pin> <0|1>                   - Simulate GPIO input");
+    puts(
+        "  set_pin_silent <pin> <0|1>            - Simulate GPIO input without callback (missed edge IRQ)");
     puts("  read_pin <pin>                        - Read GPIO output");
     puts("  zcl_list_attrs                        - List all Zigbee attributes");
     puts("  zcl_read <ep> <cluster> <attr>        - Read attribute (ep dec, IDs "

@@ -8,6 +8,7 @@
 // GPIO stub functions
 void stub_gpio_enable_debug(int enable);
 void stub_gpio_simulate_input(hal_gpio_pin_t gpio_pin, uint8_t value);
+void stub_gpio_simulate_input_silent(hal_gpio_pin_t gpio_pin, uint8_t value);
 uint8_t stub_gpio_get_output(hal_gpio_pin_t gpio_pin);
 
 // Tasks stub functions
@@ -23,6 +24,7 @@ void stub_zigbee_set_network_status(hal_zigbee_network_status_t status);
 void stub_zigbee_parent_lost(void);
 void stub_zigbee_parent_switched(void);
 void stub_zigbee_parent_check(const hal_parent_check_result_t *result);
+void stub_zigbee_set_network_data(bool has_network_data);
 void stub_zigbee_add_binding(uint16_t short_addr, uint8_t endpoint,
                              uint16_t cluster_id);
 void stub_zigbee_clear_bindings(void);

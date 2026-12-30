@@ -9,11 +9,15 @@
 #pragma pack(pop)
 
 // Shared constants
-#define MAX_ENDPOINTS         8
-#define MAX_IN_CLUSTERS       32
-#define MAX_OUT_CLUSTERS      32
-#define MAX_ATTRS             128
-#define OTA_QUERY_INTERVAL    15 * 60 // 15 minutes
+#define MAX_ENDPOINTS                 8
+#define MAX_IN_CLUSTERS               32
+#define MAX_OUT_CLUSTERS              32
+#define MAX_ATTRS                     128
+#define OTA_QUERY_INTERVAL            (15 * 60)      // 15 minutes (mains devices)
+#define OTA_QUERY_INTERVAL_BATTERY    (12 * 60 * 60) // 12 hours (battery devices)
+
+// OTA helper (implemented in zigbee_ota.c)
+u16 telink_ota_query_interval(void);
 
 // Network module functions (implemented in zigbee_network.c)
 void telink_zigbee_hal_network_init(void);
@@ -25,6 +29,8 @@ void telink_zigbee_hal_zcl_init(hal_zigbee_endpoint *endpoints,
 af_simple_descriptor_t *telink_zigbee_hal_zcl_get_descriptors(void);
 
 void telink_gpio_hal_setup_wake_ups();
+void telink_gpio_poll_irq(void);
+bool telink_gpio_irq_pending(void);
 
 void telink_gpio_reinit_after_deep_retention();
 void telink_gpio_to_pull_for_deep_retention();

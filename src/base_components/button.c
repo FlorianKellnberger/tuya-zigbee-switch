@@ -10,6 +10,14 @@ void _btn_gpio_callback(hal_gpio_pin_t pin, void *arg);
 void _btn_update_callback(void *arg);
 void btn_update_debounced(button_t *button, uint8_t is_pressed,
                           uint32_t changed_at);
+static void btn_schedule_held_check(button_t *button);
+
+// While a button is held, its pin is read again periodically in case the GPIO
+// interrupt of the release was missed. Fast until the long press fires, so a
+// short press does not turn into a long one. Slower afterwards, because a
+// toggle switch can stay "pressed" for a long time.
+#define BUTTON_HELD_POLL_MS         50
+#define BUTTON_HELD_POLL_SLOW_MS    250
 
 void btn_init(button_t *button) {
     // During device startup, button may be already pressed, but this should not
@@ -27,6 +35,9 @@ void btn_init(button_t *button) {
     button->update_task.arg     = button;
     hal_tasks_init(&button->update_task);
     hal_gpio_callback(button->pin, _btn_gpio_callback, button);
+    if (button->pressed) {
+        btn_schedule_held_check(button);
+    }
 }
 
 void _btn_gpio_callback(hal_gpio_pin_t pin, void *arg) {
@@ -43,23 +54,18 @@ void _btn_gpio_callback(hal_gpio_pin_t pin, void *arg) {
     hal_tasks_schedule(&button->update_task, button->debounce_delay_ms);
 }
 
-void _btn_update_callback(void *arg) {
-    button_t *button = (button_t *)arg;
-
-    btn_update_debounced(button,
-                         button->debounce_last_state == button->pressed_when_high,
-                         button->debounce_last_change);
-    if (!button->pressed) {
-        return;
-    }
-
-    // Wake up again at the nearest pending deadline (long press or hold).
+// Wake up again at the nearest deadline: long press, hold or the next read of
+// the pin.
+static void btn_schedule_held_check(button_t *button) {
     uint32_t pressed_for = hal_millis() - button->pressed_at_ms;
-    uint32_t next_ms     = UINT32_MAX;
+    uint32_t next_ms     = BUTTON_HELD_POLL_SLOW_MS;
+
     if (!button->long_pressed) {
-        next_ms = pressed_for < button->long_press_duration_ms
-                  ? button->long_press_duration_ms - pressed_for
-                  : 0;
+        uint32_t long_press_ms = pressed_for < button->long_press_duration_ms
+                                 ? button->long_press_duration_ms - pressed_for
+                                 : 0;
+        next_ms = long_press_ms < BUTTON_HELD_POLL_MS ? long_press_ms
+                                                      : BUTTON_HELD_POLL_MS;
     }
     if (!button->hold_triggered && button->hold_duration_ms != 0 &&
         button->on_hold != NULL) {
@@ -70,8 +76,27 @@ void _btn_update_callback(void *arg) {
             next_ms = hold_ms;
         }
     }
-    if (next_ms != UINT32_MAX) {
-        hal_tasks_schedule(&button->update_task, next_ms);
+    hal_tasks_schedule(&button->update_task, next_ms);
+}
+
+void _btn_update_callback(void *arg) {
+    button_t *button = (button_t *)arg;
+    uint8_t   state  = hal_gpio_read(button->pin);
+
+    if (state != button->debounce_last_state) {
+        // The pin changed without a GPIO callback, so the interrupt was missed.
+        // Handle it like a regular change and restart the debounce time.
+        printf("Missed edge detected\r\n");
+        button->debounce_last_state  = state;
+        button->debounce_last_change = hal_millis();
+        hal_tasks_schedule(&button->update_task, button->debounce_delay_ms);
+        return;
+    }
+
+    btn_update_debounced(button, state == button->pressed_when_high,
+                         button->debounce_last_change);
+    if (button->pressed) {
+        btn_schedule_held_check(button);
     }
 }
 

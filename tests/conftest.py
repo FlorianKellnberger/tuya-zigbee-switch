@@ -172,6 +172,11 @@ class Device:
         res = self.p.exec(f"set_pin {self._parse_pin(pin)} {val}")
         assert res.ok, f"GPIO failed: {res.payload}"
 
+    def set_gpio_silent(self, pin: str, val: int) -> None:
+        """Change a pin without a GPIO callback, like a missed edge interrupt."""
+        res = self.p.exec(f"set_pin_silent {self._parse_pin(pin)} {val}")
+        assert res.ok, f"GPIO failed: {res.payload}"
+
     def press_button(
         self,
         pin: str,
@@ -302,12 +307,20 @@ class Device:
     def poll_rate_ms(self) -> int:
         return int(self.status()["poll_rate_ms"])
 
-    def set_network(self, network_state: int) -> None:
-        res = self.p.exec(f"net {network_state}")
+    def set_network(
+        self, network_state: int, network_data: bool | None = None
+    ) -> None:
+        cmd = f"net {network_state}"
+        if network_data is not None:
+            cmd += f" {int(network_data)}"
+        res = self.p.exec(cmd)
         assert res.ok
 
     def clear_events(self) -> None:
         self._events.clear()
+
+    def has_event(self, kind: str) -> bool:
+        return any(e.kind == kind for e in self._events)
 
     def wait_for_attr_change(
         self,
