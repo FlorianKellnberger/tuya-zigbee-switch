@@ -16,7 +16,9 @@
 /* UART Configuration */
 #endif
 #define DEBUG_BAUDRATE       115200   /* UART baud rate */
+#ifndef DEBUG_INFO_TX_PIN
 #define DEBUG_INFO_TX_PIN    GPIO_PB1 /* Debug output pin */
+#endif
 
 /* Power Management */
 #ifndef PM_ENABLE

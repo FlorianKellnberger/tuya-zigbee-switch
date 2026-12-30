@@ -14,6 +14,8 @@ NVM_MIGRATIONS_VERSION ?= $(shell cat ../../NVM_MIGRATIONS_VERSION 2>/dev/null |
 FIRMWARE_BASENAME ?= tlc_switch
 DEVICE_TYPE ?= router
 DEBUG ?= 0
+# UART TX pin of a debug build, e.g. B7. Empty = default from configs/app_cfg.h (B1)
+DEBUG_TX_PIN ?=
 CONFIG_STR ?= ja5osu5g;TS004F-Loginovo;IC4i;SC2u;BTB5;M;
 # CONFIG_STR ?= jl7qyupf;TS0012-custom;BA0f;LD7;SC2f;RC0;SC3f;RB4;
 MANUFACTURER_ID ?= 4417
@@ -92,7 +94,7 @@ DEVICE_DEFS := \
 	$(TEL_CHIP) 
 
 ifeq ($(DEBUG), 1)
-	DEVICE_DEFS := $(DEVICE_DEFS) -DUART_PRINTF_MODE=1
+	DEVICE_DEFS := $(DEVICE_DEFS) -DUART_PRINTF_MODE=1 $(if $(DEBUG_TX_PIN),-DDEBUG_INFO_TX_PIN=GPIO_P$(DEBUG_TX_PIN))
 endif
 
 # Include paths (SDK paths first to avoid conflicts)

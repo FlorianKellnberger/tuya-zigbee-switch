@@ -9,8 +9,16 @@ It consists of adding **prints in the code** and building with the DEBUG flag en
 (See [`make_scripts/make_debug_single.sh`](/make_scripts/make_debug_single.sh).)  
 
 After you flash the debug build, the device will output messages to the **UART TX pin**.  
-The TX pin is usually shared with the B1 GPIO pin. Check the [diagrams/](../diagrams/)  
-It is defined in [app_cfg.h](/src/app_cfg.h).  
+The script asks for the TX pin, offers the pins the device does not use itself and tells where to connect it:
+
+```bash
+make_scripts/make_debug_single.sh SWITCH_ZEMISMART_2_TS0012      # asks for the pin
+make_scripts/make_debug_single.sh SWITCH_ZEMISMART_2_TS0012 A6   # without asking
+```
+
+"Free" means: not used in the device config. Other parts on the board may still be connected to the pin.  
+Without the script, the default is B1. Set `DEBUG_TX_PIN` to change it. See also the [diagrams/](../diagrams/).  
+RX stays at its default, it is not needed to read the output.  
 
 You can safely power and use the device with 3.3V DC from the programmer.  
 It behaves exactly the same way it does when powered with 220V AC.

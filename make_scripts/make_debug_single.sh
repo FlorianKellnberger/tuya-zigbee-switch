@@ -11,13 +11,15 @@
 # Debug flag enables prints. To view them:
 #   connect a serial monitor to the UART TX pin.
 
-# Suggestion: Copy this script to a gitignored folder
-#   and update it for your device.
+# Usage: make_scripts/make_debug_single.sh [DEVICE] [TX_PIN]
+#   e.g. make_scripts/make_debug_single.sh SWITCH_ZEMISMART_2_TS0012 A6
+#   Without TX_PIN the script lists the free pins and asks. It refuses pins the device uses itself.
+#   The RX pin stays at its default, it is not needed to read the output.
 
 set -e                                           # Exit on error.
 cd "$(dirname "$(dirname "$(realpath "$0")")")"  # Go to project root.
 
-DEVICE=BOARD__ZIGBEE_ZTU_2  # Change this to your device
+DEVICE=${1:-BOARD__ZIGBEE_ZTU_2}  # Device from the 1st argument
 
 # Check if device exists in database
 if ! yq -e ".${DEVICE}" device_db.yaml >/dev/null 2>&1; then
@@ -32,7 +34,11 @@ fi
 MCU=$(yq -r ".${DEVICE}.mcu" device_db.yaml)
 PLATFORM=$(if [[ "$MCU" == "TLSR8258" ]]; then echo "telink"; else echo "silabs"; fi)
 
-echo "Building debug firmware for device: $DEVICE (MCU: $MCU, Platform: $PLATFORM)"
+# Choose the UART TX pin (asks if there is no 2nd argument)
+DEBUG_TX_PIN=$(python3 helper_scripts/debug_uart_pin.py --board "$DEVICE" ${2:+--pin "$2"})
+export DEBUG_TX_PIN
+
+echo "Building debug firmware for device: $DEVICE (MCU: $MCU, Platform: $PLATFORM, TX pin: $DEBUG_TX_PIN)"
 
 # Build router version with debug enabled
 echo "=== Building router version with debug ==="
@@ -56,4 +62,6 @@ make tools/update_supported_devices
 
 echo "=== Build complete ==="
 echo "Debug firmware built for $DEVICE"
-echo "Connect UART to view debug output on TX pin"
+echo "Connect to the RX pin of your serial adapter: $DEBUG_TX_PIN"
+echo "  $(python3 helper_scripts/debug_uart_pin.py --board "$DEVICE" --pin "$DEBUG_TX_PIN" --where)"
+echo "Also connect GND. Settings: 115200 baud, 8N1, 3.3 V level. Never while the device is on mains!"
