@@ -8,6 +8,7 @@
 #include "hal/printf_selector.h"
 #include "hal/system.h"
 #include "hal/tasks.h"
+#include "rejoin_on_press.h"
 #include "relay_cluster.h"
 #include "zigbee_commands.h"
 
@@ -342,6 +343,7 @@ void switch_cluster_level_control(zigbee_switch_cluster *cluster) {
 }
 
 void switch_cluster_on_button_press(zigbee_switch_cluster *cluster) {
+    rejoin_on_press();
     switch_cluster_flash_indicator(cluster);
 
     if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {
@@ -376,6 +378,7 @@ void switch_cluster_on_button_release(zigbee_switch_cluster *cluster) {
         // Only flash on release for toggles,
         // for momentary flash on press only
         switch_cluster_flash_indicator(cluster);
+        rejoin_on_press();
     }
 
     if (cluster->mode == ZCL_ONOFF_CONFIGURATION_SWITCH_TYPE_TOGGLE) {

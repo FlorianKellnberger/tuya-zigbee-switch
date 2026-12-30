@@ -53,6 +53,7 @@ source:
 - {path: ../../zigbee/basic_cluster.c}
 - {path: ../../zigbee/battery_cluster.c}
 - {path: ../../zigbee/general_commands.c}
+- {path: ../../zigbee/rejoin_on_press.c}
 - {path: ../../zigbee/group_cluster.c}
 - {path: ../../zigbee/relay_cluster.c}
 - {path: ../../zigbee/switch_cluster.c}
@@ -69,6 +70,7 @@ source:
 - {path: ../../zigbee/cover_cluster.h}
 - {path: ../../zigbee/zigbee_commands.h}
 - {path: ../../zigbee/general_commands.h}
+- {path: ../../zigbee/rejoin_on_press.h}
 - {path: ../../zigbee/group_cluster.h}
 include:
 - {path: ../../.}

@@ -347,3 +347,63 @@ def test_steering_after_leave() -> None:
 
         assert device.status()["joined"] == str(HAL_ZIGBEE_NETWORK_JOINING)
         assert steering_started(device)
+
+
+def _rejoin_retries(device: Device) -> int:
+    return sum(e.kind == "zcl_retry_rejoin" for e in device._events)
+
+
+@pytest.mark.parametrize(
+    "device_config,button",
+    [("A;B;SA0u;RB1;", "A0"), ("A;B;XA0A1u;CB0B1;", "A1")],
+    ids=["switch", "cover_switch"],
+)
+def test_press_retries_rejoin_when_out_of_reach(
+    device_config: str, button: str
+) -> None:
+    with StubProc(device_config=device_config) as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED, network_data=True)
+        device.clear_events()
+
+        # Not during the relay pulse
+        device.press_button(button)
+        device.step_time(100)
+        assert _rejoin_retries(device) == 0
+
+        device.step_time(400)
+        wait_for(lambda: _rejoin_retries(device) == 1)
+
+
+def test_press_does_not_rejoin_when_joined() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.click_button("A0")
+        device.step_time(1000)
+        assert _rejoin_retries(device) == 0
+
+
+def test_press_does_not_rejoin_without_network() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;", joined=False) as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.clear_events()
+        device.click_button("A0")
+        device.step_time(1000)
+        assert _rejoin_retries(device) == 0
+
+
+def test_press_does_not_rejoin_if_back_in_time() -> None:
+    with StubProc(device_config="A;B;SA0u;RB1;") as proc:
+        device = Device(proc)
+        device.freeze_time()
+        device.set_network(HAL_ZIGBEE_NETWORK_NOT_JOINED, network_data=True)
+        device.clear_events()
+        device.press_button("A0")
+        device.step_time(100)
+        device.set_network(HAL_ZIGBEE_NETWORK_JOINED)
+        device.step_time(1000)
+        assert _rejoin_retries(device) == 0

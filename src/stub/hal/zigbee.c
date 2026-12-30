@@ -170,6 +170,11 @@ void hal_zigbee_rejoin(void) {
     io_log("ZIGBEE", "Rejoining network (searching best parent)");
 }
 
+void hal_zigbee_retry_rejoin(void) {
+    io_evt("zcl_retry_rejoin");
+    io_log("ZIGBEE", "Retrying to rejoin the network now");
+}
+
 void hal_zigbee_find_parent(void) {
     hal_zigbee_rejoin();
 }
