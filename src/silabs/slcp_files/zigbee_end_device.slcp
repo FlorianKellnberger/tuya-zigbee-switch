@@ -141,8 +141,14 @@ configuration:
 - {name: SL_PSA_ITS_SUPPORT_V3_DRIVER, value: '1'}
 - {name: SL_ZIGBEE_AF_PLUGIN_REPORTING_TABLE_SIZE, value: '32'}
 - {name: SL_ZIGBEE_BINDING_TABLE_SIZE, value: '32'}
-# Never stop trying to rejoin after losing the parent (255 = forever, SDK default 4)
-- {name: SL_ZIGBEE_AF_REJOIN_ATTEMPTS_MAX, value: '255'}
+# Rejoin attempts after losing the parent (SDK default 4, 10 s apart). After that hal/zigbee.c restarts
+# the rejoin with growing pauses (at most 2 min on mains, 15 min on battery) instead of trying every 10 s forever.
+- {name: SL_ZIGBEE_AF_REJOIN_ATTEMPTS_MAX, value: '4'}
+# Watchdog (set up in main.c): WDOG0 runs from the 32768 Hz LFRCO, so 256k cycles are ~8 s on every part.
+# The SDK's own halResetWatchdog() calls (stack, OTA) feed it too; the SDK arms it at start with the same period.
+- {name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE, value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO}
+- {name: SL_LEGACY_HAL_DISABLE_WATCHDOG, value: '0'}
+- {name: SL_LEGACY_HAL_WDOG_PERIOD, value: wdogPeriod_256k}
 # Give up on the parent only after 8 unanswered polls in a row (SDK default 3), like the Tuya stock firmware.
 # With 250 ms between them (see hal/zigbee.c) this bridges radio dropouts of ~2 s instead of ~0.3 s.
 - {name: SL_ZIGBEE_AF_PLUGIN_END_DEVICE_SUPPORT_MAX_MISSED_POLLS, value: '8'}

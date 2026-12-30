@@ -36,13 +36,21 @@
 #define POLLING_INTERVAL_MS    100
 
 // Hardware watchdog: resets the device if the main loop hangs.
-// Period 256k cycles of the 32768 Hz clock = ~8 s, fed in the main loop.
+// Period 256k cycles of the 32768 Hz LFRCO = ~8 s, fed in the main loop and by
+// the SDK's halResetWatchdog() calls (stack, OTA), see zigbee*.slcp. The SDK
+// already arms it at start (halInit); this sets it up for the application.
 // Not running in EM2: the loop (where the dog is fed) only runs when the
 // MCU wakes up, and sleeping longer than the period (e.g. battery devices
 // with a long poll interval) would reset the device in a loop. A real hang
 // happens while the CPU is awake, which the watchdog still catches.
 static void init_watchdog(void) {
     CMU_ClockEnable(cmuClock_WDOG0, true);
+
+    // Series 2 has no clock field in WDOG_Init_TypeDef: pick the clock here, so
+    // the period does not depend on the default of the part (ULFRCO would make
+    // it 32 times longer). The clock can only change while the dog is off.
+    WDOGn_Enable(WDOG0, false);
+    CMU_ClockSelectSet(cmuClock_WDOG0, cmuSelect_LFRCO);
 
     WDOG_Init_TypeDef init = WDOG_INIT_DEFAULT;
     init.perSel   = wdogPeriod_256k;

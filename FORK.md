@@ -8,8 +8,8 @@ page only covers what is different here and the commands needed day to day.
 
 ## What is different
 
-- Silabs: rejoins by itself after the parent or Coordinator was away, timers survive more than 36 hours of uptime,
-  hardware watchdog
+- Silabs: rejoins by itself after the parent or Coordinator was away (after the first ~40 s at least every 2 min,
+  battery devices every 15 min), timers survive more than 36 hours of uptime, hardware watchdog
 - `hold_reset_time`: hold a button for this many seconds for a factory reset (0 = off)
 - Silabs: checks regularly whether another router would be better and moves there by itself, see
   [Parent check](#parent-check)

@@ -24,7 +24,7 @@ hal_hang_info_t hal_system_get_hang_info(void) {
     const char *    caller  = getenv("STUB_HANG_CALLER");
     hal_hang_info_t info    = {
         .address = address ? (uint32_t)strtoul(address, NULL, 0) : 0,
-        .caller  = caller ? (uint32_t)strtoul(caller, NULL, 0) : 0,
+        .caller  = caller ? (uint32_t)strtoul(caller,   NULL, 0) : 0,
     };
 
     return info;

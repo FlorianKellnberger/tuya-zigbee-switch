@@ -10,7 +10,7 @@
 // Raw reset cause register, saved before the SDK clears it
 static uint32_t reset_cause = 0;
 
-#define RESET_CAUSE_BROWNOUT                                                \
+#define RESET_CAUSE_BROWNOUT                                                   \
         (EMU_RSTCAUSE_DVDDBOD | EMU_RSTCAUSE_DVDDLEBOD | EMU_RSTCAUSE_DECBOD | \
          EMU_RSTCAUSE_AVDDBOD | EMU_RSTCAUSE_IOVDD0BOD)
 

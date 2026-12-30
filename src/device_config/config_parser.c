@@ -74,6 +74,41 @@ battery_t battery = {
     .voltage_max =            3000,
 };
 
+#define ARRAY_LEN(a)    (sizeof(a) / sizeof((a)[0]))
+
+// Clusters each kind of endpoint adds, see the *_add_to_endpoint() functions
+#define SWITCH_EP_CLUSTERS          4
+#define RELAY_EP_CLUSTERS           3 // With the group cluster
+#define COVER_SWITCH_EP_CLUSTERS    3
+#define COVER_EP_CLUSTERS           1
+
+// Entries past the room of the arrays are skipped instead of writing past them
+static bool config_full(uint8_t used, uint8_t needed, uint8_t size,
+                        char kind) {
+    if (used + needed > size) {
+        printf("Config: no room for more '%c' entries, skipped\r\n", kind);
+        return true;
+    }
+    return false;
+}
+
+// Keep the first endpoints of a kind that still fit into endpoints[] and
+// clusters[]: a bigger config is cut instead of written past them.
+static void fit_endpoints(uint8_t *cnt, uint8_t ep_clusters, uint8_t *eps,
+                          uint8_t *used) {
+    for (uint8_t i = 0; i < *cnt; i++) {
+        if (*eps >= ARRAY_LEN(endpoints) ||
+            *used + ep_clusters > ARRAY_LEN(clusters)) {
+            printf("Config too big: %d of %d endpoints of a kind kept\r\n", i,
+                   *cnt);
+            *cnt = i;
+            return;
+        }
+        (*eps)++;
+        *used += ep_clusters;
+    }
+}
+
 uint32_t parse_int(const char *s);
 char *seek_until(char *cursor, char needle);
 char *extract_next_entry(char **cursor);
@@ -166,6 +201,9 @@ void parse_config() {
             battery.pin = pin;
             battery_init(&battery);
         } else if (entry[0] == 'B') {
+            if (config_full(buttons_cnt, 1, ARRAY_LEN(buttons), 'B')) {
+                continue;
+            }
             hal_gpio_pin_t  pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pull_t pull = hal_gpio_parse_pull(entry + 3);
             hal_gpio_init(pin, 1, pull);
@@ -177,6 +215,9 @@ void parse_config() {
             buttons[buttons_cnt].on_long_press           = on_reset_clicked;
             buttons_cnt++;
         } else if (entry[0] == 'L') {
+            if (config_full(leds_cnt, 1, ARRAY_LEN(leds), 'L')) {
+                continue;
+            }
             hal_gpio_pin_t pin = hal_gpio_parse_pin(entry + 1);
             hal_gpio_init(pin, 0, HAL_GPIO_PULL_NONE);
             leds[leds_cnt].pin     = pin;
@@ -191,6 +232,9 @@ void parse_config() {
             has_dedicated_status_led = true;
             leds_cnt++;
         } else if (entry[0] == 'I') {
+            if (config_full(leds_cnt, 1, ARRAY_LEN(leds), 'I')) {
+                continue;
+            }
             hal_gpio_pin_t pin = hal_gpio_parse_pin(entry + 1);
             hal_gpio_init(pin, 0, HAL_GPIO_PULL_NONE);
             leds[leds_cnt].pin     = pin;
@@ -221,6 +265,11 @@ void parse_config() {
             }
             leds_cnt++;
         } else if (entry[0] == 'S') {
+            if (config_full(buttons_cnt, 1, ARRAY_LEN(buttons), 'S') ||
+                config_full(switch_clusters_cnt, 1, ARRAY_LEN(switch_clusters),
+                            'S')) {
+                continue;
+            }
             hal_gpio_pin_t  pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pull_t pull = hal_gpio_parse_pull(entry + 3);
             hal_gpio_init(pin, 1, pull);
@@ -248,6 +297,11 @@ void parse_config() {
             buttons_cnt++;
             switch_clusters_cnt++;
         } else if (entry[0] == 'R') {
+            if (config_full(relays_cnt, 1, ARRAY_LEN(relays), 'R') ||
+                config_full(relay_clusters_cnt, 1, ARRAY_LEN(relay_clusters),
+                            'R')) {
+                continue;
+            }
             hal_gpio_pin_t pin = hal_gpio_parse_pin(entry + 1);
             hal_gpio_init(pin, 0, HAL_GPIO_PULL_NONE);
 
@@ -267,6 +321,11 @@ void parse_config() {
             relays_cnt++;
             relay_clusters_cnt++;
         } else if (entry[0] == 'X') {
+            if (config_full(buttons_cnt, 2, ARRAY_LEN(buttons), 'X') ||
+                config_full(cover_switch_clusters_cnt, 1,
+                            ARRAY_LEN(cover_switch_clusters), 'X')) {
+                continue;
+            }
             hal_gpio_pin_t  open_pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pin_t  close_pin = hal_gpio_parse_pin(entry + 3);
             hal_gpio_pull_t pull      = hal_gpio_parse_pull(entry + 5);
@@ -296,6 +355,11 @@ void parse_config() {
                 cover_switch_clusters_cnt;
             cover_switch_clusters_cnt++;
         } else if (entry[0] == 'C') {
+            if (config_full(relays_cnt, 2, ARRAY_LEN(relays), 'C') ||
+                config_full(cover_clusters_cnt, 1, ARRAY_LEN(cover_clusters),
+                            'C')) {
+                continue;
+            }
             hal_gpio_pin_t open_pin  = hal_gpio_parse_pin(entry + 1);
             hal_gpio_pin_t close_pin = hal_gpio_parse_pin(entry + 3);
 
@@ -333,6 +397,24 @@ void parse_config() {
            "%d covers\r\n",
            switch_clusters_cnt, relay_clusters_cnt, cover_switch_clusters_cnt,
            cover_clusters_cnt);
+
+    // Endpoint 1 also has Basic, OTA, maybe Battery and Poll Control
+    uint8_t used_clusters = 2;
+    if (battery.pin != HAL_INVALID_PIN) {
+        used_clusters++;
+    }
+#ifdef END_DEVICE
+    used_clusters++;
+#endif
+    uint8_t used_endpoints = 0;
+    fit_endpoints(&switch_clusters_cnt, SWITCH_EP_CLUSTERS, &used_endpoints,
+                  &used_clusters);
+    fit_endpoints(&relay_clusters_cnt, RELAY_EP_CLUSTERS, &used_endpoints,
+                  &used_clusters);
+    fit_endpoints(&cover_switch_clusters_cnt, COVER_SWITCH_EP_CLUSTERS,
+                  &used_endpoints, &used_clusters);
+    fit_endpoints(&cover_clusters_cnt, COVER_EP_CLUSTERS, &used_endpoints,
+                  &used_clusters);
 
     uint8_t total_endpoints = switch_clusters_cnt + relay_clusters_cnt +
                               cover_switch_clusters_cnt + cover_clusters_cnt;
@@ -433,6 +515,19 @@ void parse_config() {
     printf("Config parsed successfully\r\n");
 }
 
+// Battery devices only blink for a while: a LED blinking forever while the
+// parent is gone (e.g. the coordinator is off) keeps waking the device up
+#define BATTERY_NOT_CONNECTED_BLINKS    30
+
+static void indicate_not_connected(void) {
+    if (battery.pin != HAL_INVALID_PIN) {
+        network_indicator_not_connected_times(&network_indicator,
+                                              BATTERY_NOT_CONNECTED_BLINKS);
+    } else {
+        network_indicator_not_connected(&network_indicator);
+    }
+}
+
 void network_indicator_on_network_status_change(
     hal_zigbee_network_status_t new_status) {
     printf("Network status changed to %d\r\n", new_status);
@@ -444,7 +539,7 @@ void network_indicator_on_network_status_change(
         update_switch_clusters();
         update_relay_clusters();
     } else {
-        network_indicator_not_connected(&network_indicator);
+        indicate_not_connected();
     }
 }
 
@@ -463,7 +558,7 @@ void peripherals_init() {
         update_switch_clusters();
         update_relay_clusters();
     } else {
-        network_indicator_not_connected(&network_indicator);
+        indicate_not_connected();
     }
     hal_register_on_network_status_change_callback(
         network_indicator_on_network_status_change);

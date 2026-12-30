@@ -115,6 +115,11 @@ config_file:
 - path: ../../silabs/config/silabs_config.h
 configuration:
 - {name: SL_BOARD_ENABLE_VCOM, value: '1'}
+# Watchdog (set up in main.c): WDOG0 runs from the 32768 Hz LFRCO, so 256k cycles are ~8 s on every part.
+# The SDK's own halResetWatchdog() calls (stack, OTA) feed it too; the SDK arms it at start with the same period.
+- {name: SL_CLOCK_MANAGER_WDOG0CLK_SOURCE, value: CMU_WDOG0CLKCTRL_CLKSEL_LFRCO}
+- {name: SL_LEGACY_HAL_DISABLE_WATCHDOG, value: '0'}
+- {name: SL_LEGACY_HAL_WDOG_PERIOD, value: wdogPeriod_256k}
 - condition: [iostream_usart]
   name: SL_IOSTREAM_USART_VCOM_FLOW_CONTROL_TYPE
   value: usartHwFlowControlCtsAndRts
