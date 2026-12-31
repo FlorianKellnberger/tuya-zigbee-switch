@@ -2152,13 +2152,13 @@
     ]
   },
   {
-    "fileName": "meter-0.1.3.ota",
-    "fileVersion": 66304,
-    "fileSize": 248794,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-energy-meter/meter-0.1.3.ota",
+    "fileName": "meter-0.1.4.ota",
+    "fileVersion": 66560,
+    "fileSize": 249002,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-energy-meter/meter-0.1.4.ota",
     "imageType": 58626,
     "manufacturerCode": 4169,
-    "sha512": "d2d82f740a607cbf90604789d8e685baa03d49cc1d3ba62c822f0a0144d5c8040a63ef260754922a07113abc446cfdb18e0a009c62a57b3f88e1ab2e0bd209e0",
+    "sha512": "c00df3e2751b7644dd6d22ec64f80396cacb2eeef1133782982c9443b562f8a5cb3ed516ff20aa63bfcf4b4ab5bd7110e0a4ed94a3070c6d99e95cc11911c11e",
     "otaHeaderString": "Energy meter tuya_mcu\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "modelId": "ENERGY-METER-1CT"
   }
