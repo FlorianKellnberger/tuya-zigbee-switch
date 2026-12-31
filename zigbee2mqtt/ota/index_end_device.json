@@ -916,20 +916,6 @@
   {
     "fileName": "tlc_switch-1.1.3-ec9e92b1.zigbee",
     "fileVersion": 285421568,
-    "fileSize": 178166,
-    "url": "https://github.com/romasku/tuya-zigbee-switch/raw/c48d237b06bf27cf5450f095ca8bff35b96c1fc8/bin/end_device/REMOTE_MOES_SWITCH_A_TS0043_END_DEVICE/tlc_switch-1.1.3-ec9e92b1.zigbee",
-    "imageType": 45633,
-    "manufacturerCode": 4169,
-    "sha512": "7b46f78be5b7e230df5e6d3ee85c666dda5a54681e3283ce921be27a1ca3e42f09dd145ed0c184924f5cdffecd47e05d05e24d9217bf78140b73c293c00b7119",
-    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "manufacturerName": [
-      "_TZ3000_gbm10jnj",
-      "gbm10jnj"
-    ]
-  },
-  {
-    "fileName": "tlc_switch-1.1.3-ec9e92b1.zigbee",
-    "fileVersion": 285421568,
     "fileSize": 178170,
     "url": "https://github.com/romasku/tuya-zigbee-switch/raw/c48d237b06bf27cf5450f095ca8bff35b96c1fc8/bin/end_device/REMOTE_MOES_SWITCH_A_TS0044_END_DEVICE/tlc_switch-1.1.3-ec9e92b1.zigbee",
     "imageType": 45634,
@@ -2150,5 +2136,30 @@
     "sha512": "7ea38be972a6430e69a9fabf56212e5900ddd901d435bb7385c9d2a21b62a6c9f1ed1b49b7ae35318bd4e957b54388733582420de1984382e34ccf6ec1107624",
     "otaHeaderString": "ZS06 IR blaster\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "modelId": "ZS06-IR-BLASTER"
+  },
+  {
+    "fileName": "tlc_switch-1.1.6-b6e8a30f.zigbee",
+    "fileVersion": 285618262,
+    "fileSize": 182934,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/end_device/REMOTE_MOES_SWITCH_A_TS0043_END_DEVICE/tlc_switch-1.1.6-b6e8a30f.zigbee",
+    "imageType": 45633,
+    "manufacturerCode": 4169,
+    "sha512": "80ffa40eb132083737b62c10607eac385ca54fea9d58bc47ff72a05d6275ca7b4d93c82d766954c269900b6b68944b22572e845c699ab683506f8a7cc7f692e4",
+    "otaHeaderString": "Custom zigbee firmware\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "manufacturerName": [
+      "_TZ3000_gbm10jnj",
+      "gbm10jnj"
+    ]
+  },
+  {
+    "fileName": "meter-0.1.1.ota",
+    "fileVersion": 65792,
+    "fileSize": 248514,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-energy-meter/meter-0.1.1.ota",
+    "imageType": 58626,
+    "manufacturerCode": 4169,
+    "sha512": "01faf7000fac1315ace7535454b3b911ca86c192018fb1041bbd2004d3199374094a8f4144b43f951e7b70da635f54157c5a21d4cc277f7621a835dd4279e841",
+    "otaHeaderString": "Energy meter tuya_mcu\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "modelId": "ENERGY-METER-1CT"
   }
 ]
