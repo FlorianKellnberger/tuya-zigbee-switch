@@ -2127,17 +2127,6 @@
     ]
   },
   {
-    "fileName": "ir-blaster-1.0.0.ota",
-    "fileVersion": 16777216,
-    "fileSize": 246910,
-    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-ir-blaster/ir-blaster-1.0.0.ota",
-    "imageType": 58628,
-    "manufacturerCode": 4169,
-    "sha512": "7ea38be972a6430e69a9fabf56212e5900ddd901d435bb7385c9d2a21b62a6c9f1ed1b49b7ae35318bd4e957b54388733582420de1984382e34ccf6ec1107624",
-    "otaHeaderString": "ZS06 IR blaster\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
-    "modelId": "ZS06-IR-BLASTER"
-  },
-  {
     "fileName": "tlc_switch-1.1.6-b6e8a30f.zigbee",
     "fileVersion": 285618262,
     "fileSize": 182934,
@@ -2161,5 +2150,16 @@
     "sha512": "955a522d05581ba6dd778427b7bee5af01c22ab35da5662126ecff5000d3579586666be5d0a95905cfc4adfe44fb63a26d2ed95e79e3a51814a0c3aaa227af93",
     "otaHeaderString": "Energy meter tuya_mcu\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
     "modelId": "ENERGY-METER-1CT"
+  },
+  {
+    "fileName": "ir-blaster-1.1.0.ota",
+    "fileVersion": 16842752,
+    "fileSize": 248766,
+    "url": "https://github.com/FlorianKellnberger/tuya-zigbee-switch/raw/refs/heads/upstream-plus-fixes/bin/zigbee-ir-blaster/ir-blaster-1.1.0.ota",
+    "imageType": 58628,
+    "manufacturerCode": 4169,
+    "sha512": "f528d4125f41453abeebe53790107cbf58ecc1dfeea335d156d3821cb3c81b10733bcb651f9f78614ec5fa478d3f1459b5ed2a0028ed3123773e16b30d22200d",
+    "otaHeaderString": "ZS06 IR blaster\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+    "modelId": "ZS06-IR-BLASTER"
   }
 ]
